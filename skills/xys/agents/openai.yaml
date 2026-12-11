@@ -1,4 +1,4 @@
 interface:
   display_name: "xyskill 工具箱"
-  short_description: "读案例、练需求判断、接着上次的案子，或请商业导师评一门生意，也能检查和安装工具箱更新。"
+  short_description: "读案例、练需求判断、续聊原案、评自己的生意、做心理倾向审查，或更新工具箱。"
   default_prompt: "用 $xys 打开 xyskill。"
