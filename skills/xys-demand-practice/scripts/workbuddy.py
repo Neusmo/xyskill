@@ -1,0 +1,264 @@
+"""Archive confirmed public turns from an explicitly identified WorkBuddy session."""
+
+import argparse
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import sys
+from uuid import UUID
+
+sys.dont_write_bytecode = True
+from casefile import TRANSCRIPT, add_messages, digest, identity_for, replace_file, writing
+
+
+INDEX = "WorkBuddy采集记录.json"
+VERIFIED = "WorkBuddy实发原话.md"
+BEFORE = "WorkBuddy核对前对话原文.md"
+LINK = "[WorkBuddy 实发原话与待核轮次](原始材料/" + VERIFIED + ")"
+
+
+def session_id(value):
+    if str(UUID(value)) != value:
+        raise ValueError("请提供宿主给出的完整会话 UUID。")
+    return value
+
+
+def find_source(args):
+    if args.source:
+        source = args.source.expanduser().resolve()
+        if source.suffix != ".jsonl":
+            raise ValueError("WorkBuddy 原会话文件应为「真实会话 UUID.jsonl」。")
+        session_id(source.stem)
+        return source
+    ident = session_id(args.session)
+    hits = list((Path.home() / ".workbuddy/projects").glob("*/" + ident + ".jsonl"))
+    if len(hits) != 1:
+        raise ValueError("按该会话 ID 未找到唯一文件，请提供宿主显示的原文件路径。")
+    return hits[0].resolve()
+
+
+def events(source):
+    with source.open("rb") as stream:
+        for line in stream:
+            # A writer may still be appending the final event.
+            if not line.endswith(b"\n"):
+                try:
+                    event = json.loads(line)
+                except (UnicodeError, ValueError):
+                    return
+            else:
+                event = json.loads(line)
+            if isinstance(event, dict):
+                yield event
+
+
+def input_text(event):
+    parts = event.get("content", [])
+    if len(parts) != 1 or parts[0].get("type") != "input_text":
+        raise ValueError("这轮含附件或未知输入格式。请核对界面可见消息及附件。")
+    text = parts[0].get("text", "")
+    if text.count("<user_query>") == text.count("</user_query>") == 1:
+        match = re.search(r"<user_query>(.*?)</user_query>\s*\Z", text, re.S)
+        if match and match[1]:
+            return match[1]
+    raise ValueError("不能可靠分离该轮用户可见原话，请用界面导出。")
+
+
+def output_text(event):
+    parts = event.get("content", [])
+    if len(parts) == 1 and parts[0].get("type") == "output_text" and parts[0].get("text"):
+        return parts[0]["text"]
+    raise ValueError("最终答复含未知内容格式，请用界面核对。")
+
+
+def make_row(event, text):
+    row = dict(session=event["sessionId"], id=event["id"], role=event["role"], text=text)
+    timestamp = event.get("timestamp")
+    if type(timestamp) is int:
+        timestamp = datetime.fromtimestamp(timestamp / 1000, timezone.utc).isoformat(timespec="milliseconds")
+    if timestamp is not None and not isinstance(timestamp, str):
+        raise ValueError("宿主时间字段不可识别，请核对界面。")
+    if timestamp:
+        row["time"] = timestamp
+    return row
+
+
+def chronological(rows):
+    # Undated rows keep their place. Stable sorting preserves source order on ties.
+    dated = []
+    for index, row in enumerate(rows):
+        try:
+            date = datetime.fromisoformat(row.get("time", "").replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if date.tzinfo is not None:
+            dated.append((index, date.astimezone(timezone.utc), row))
+    ordered = list(rows)
+    for (index, _, _), (_, _, row) in zip(dated, sorted(dated, key=lambda item: item[1])):
+        ordered[index] = row
+    return ordered
+
+
+def in_project(event, project):
+    cwd = event.get("cwd")
+    return isinstance(cwd, str) and Path(cwd).is_absolute() and Path(cwd).resolve() == project
+
+
+def read_turns(source, project, wanted):
+    """Identify selected user requests, then accept only their terminal messages."""
+    ident = session_id(source.stem)
+    turns = {}
+    requests = {}
+    final_ids = {}
+    count = 0
+    for event in events(source):
+        typ = event.get("type")
+        data = event.get("providerData") or {}
+        if typ == "message" and event.get("role") == "user" and data.get("startsNewUserRequest") is True:
+            count += 1
+            if count not in wanted:
+                continue
+            if event.get("sessionId") != ident or not in_project(event, project):
+                raise ValueError("该轮的项目或会话 ID 与指定范围不符。")
+            request = data.get("conversationRequestId")
+            if not request or request in requests:
+                raise ValueError("该轮没有唯一的宿主请求 ID。")
+            requests[request] = count
+            turns[count] = [make_row(event, input_text(event))]
+        elif typ == "acp-terminal-state" and event.get("requestId") in requests:
+            request = event["requestId"]
+            if (event.get("rootRequestId") == request and event.get("stopReason") == "end_turn"
+                    and event.get("sessionId", ident) == ident and in_project(event, project)
+                    and event.get("parentId")):
+                final_ids[request] = event["parentId"]
+    if not wanted.issubset(turns):
+        raise ValueError("指定的用户轮次在这个会话里尚未出现。")
+    if final_ids:
+        for event in events(source):
+            request = (event.get("providerData") or {}).get("conversationRequestId")
+            if (request in final_ids and event.get("id") == final_ids[request]
+                    and event.get("sessionId") == ident and event.get("type") == "message"
+                    and event.get("role") == "assistant" and event.get("status") == "completed"
+                    and in_project(event, project)):
+                turns[requests[request]].append(make_row(event, output_text(event)))
+    return turns
+
+
+def collect(case, registration=None):
+    materials = case / "原始材料"
+    transcript = case / TRANSCRIPT
+    if not transcript.is_file():
+        raise ValueError("请先定位到已有案例和对话原文.md。")
+    with writing(materials / ".casefile.lock"):
+        path = materials / INDEX
+        archive = json.loads(path.read_text("utf-8")) if path.exists() else {}
+        if registration:
+            source, project, first, last = registration
+            read_turns(source, project, set(range(first, last + 1)))
+            entry = archive.setdefault(source.stem, dict(source=str(source), project=str(project), turns={}))
+            if (entry["source"], entry["project"]) != (str(source), str(project)):
+                raise ValueError("会话原件或项目与已有登记不同，请核对旧记录。")
+            for number in range(first, last + 1):
+                entry["turns"].setdefault(str(number), [])
+        if not archive:
+            print("本案尚无 WorkBuddy 待核范围。")
+            return
+        all_rows = []
+        status = []
+        issues = []
+        for ident, entry in archive.items():
+            source = Path(entry["source"])
+            if source.stem != session_id(ident):
+                raise ValueError("采集记录里标注的 ID 与原件名不一致。")
+            cached = entry["turns"]
+            wanted = {int(number) for number in cached}
+            try:
+                found = read_turns(source, Path(entry["project"]), wanted)
+            except (OSError, ValueError) as err:
+                # Keep the previously confirmed rows and allow other sessions to sync.
+                issues.append(ident + " 的原件仍待核对（" + type(err).__name__ + "）。")
+            else:
+                for number, rows in found.items():
+                    previous = cached[str(number)]
+                    if rows[:len(previous)] == previous:
+                        cached[str(number)] = rows
+                    else:
+                        issues.append(ident + " 第 " + str(number) + " 轮原件与已核对记录有异，请核对界面。")
+            for number in sorted(wanted):
+                rows = cached[str(number)]
+                all_rows.extend(rows)
+                detail = ("输入和最终答复均已核对" if len(rows) == 2 else
+                          "已存输入，最终答复待实发核对" if rows else "输入和最终答复均待核")
+                status.append(f"- {ident} 第 {number} 轮，{detail}。")
+        all_rows = chronological(all_rows)
+        public = ("# WorkBuddy 实发原话\n\n下方按公开发言时间排列，同刻或缺时间的发言保留相对顺序。\n\n"
+                  + "\n".join(status + issues) + "\n").encode("utf-8")
+        original = transcript.read_bytes()
+        # Persist the scope before the reply. A later sync can replay interrupted writes.
+        replace_file(path, (json.dumps(archive, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+        if LINK.encode("utf-8") not in original:
+            note = "\n> " + LINK + "。会话归属和正文可逐轮对照。"
+            if b"\n## " in original:
+                before = materials / BEFORE
+                if not before.exists():
+                    replace_file(before, original)
+                note += "[首次核对前的原档](原始材料/" + BEFORE + ")保留原样。"
+            head, split, body = original.partition(b"\n")
+            original = head + split + note.encode("utf-8") + b"\n" + body
+        if all_rows:
+            public = add_messages(public, all_rows)
+            # Preserve an old manually transcribed version, even when it reused
+            # the real ID and the sent message later gained a paragraph.
+            for row in all_rows:
+                start = ("<!-- case-turn " + identity_for(row) + " ").encode()
+                receipt = start + digest(row["text"]).encode() + b" -->"
+                exact = receipt + b"\n\n" + row["text"].encode("utf-8") + b"\n"
+                if start in original and exact not in original:
+                    label = "> 旧录与已核实的实发原话不同，见本页顶部的逐轮核对。\n".encode("utf-8")
+                    original = original.replace(start, label + start.replace(b"case-turn", b"case-draft"))
+            original = add_messages(original, all_rows)
+        for target, content in [(materials / VERIFIED, public), (transcript, original)]:
+            if not target.exists() or target.read_bytes() != content:
+                replace_file(target, content)
+            if target.read_bytes() != content:
+                raise OSError("写入后读回不一致：" + str(target))
+        print(materials / VERIFIED)
+        print("\n".join(status + issues))
+        if issues:
+            raise ValueError("部分记录待核。已保留原范围、已确认内容和可读的其他轮次。")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    subs = parser.add_subparsers(dest="command", required=True)
+    export = subs.add_parser("export", help="输出可交给建库记录工具的可见消息 JSON")
+    track = subs.add_parser("track", help="登记并核对本案已发生的指定轮次")
+    sync = subs.add_parser("sync", help="回补本案过去已登记范围内的实发末答")
+    track.add_argument("case", type=Path)
+    sync.add_argument("case", type=Path)
+    for cmd in (export, track):
+        group = cmd.add_mutually_exclusive_group(required=True)
+        group.add_argument("--session", help="当前宿主提供的真实会话 UUID")
+        group.add_argument("--source", type=Path, help="准确的 WorkBuddy 会话 JSONL")
+        cmd.add_argument("--project", type=Path, required=True, help="此会话实际绑定的项目目录")
+        cmd.add_argument("--first", type=int, required=True, help="本会话相关的第一轮读者输入，从 1 计数")
+        cmd.add_argument("--last", type=int, required=True, help="本次已发生且获准收录的最后一轮")
+    args = parser.parse_args()
+    if args.command == "sync":
+        return collect(args.case.resolve())
+    source = find_source(args)
+    project = args.project.expanduser().resolve()
+    if args.first < 1 or args.last < args.first:
+        raise ValueError("需要明确的本案例轮次范围。")
+    if args.command == "track":
+        return collect(args.case.resolve(), (source, project, args.first, args.last))
+    turns = read_turns(source, project, set(range(args.first, args.last + 1)))
+    print(json.dumps([row for rows in turns.values() for row in rows], ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError) as exc:
+        sys.exit(str(exc))
