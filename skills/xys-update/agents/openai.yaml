@@ -1,0 +1,4 @@
+interface:
+  display_name: "更新 xyskill"
+  short_description: "核对官方新版，在正在使用的技能目录或插件渠道就地升级。"
+  default_prompt: "用 $xys-update 更新 xyskill。"
