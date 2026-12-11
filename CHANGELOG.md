@@ -2,6 +2,7 @@
 
 ## 待发布
 
+- 2026-12-12，仓库首页单独显示 [skills/](skills/)，点进去可以按用途找到需求陪练。
 - 2026-12-12，系列仓库改名为 `xyskill`。从新地址安装需求陪练后，在 Agent 里照常使用 `xys-demand-practice`。[安装说明](README.md)
 
 ## xys-demand-practice 1.2.0 · 2026-12-11
