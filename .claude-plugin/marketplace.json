@@ -1,0 +1,18 @@
+{
+  "name": "xyskill",
+  "owner": {
+    "name": "Neusmo"
+  },
+  "metadata": {
+    "description": "xyskill 中文商业技能工具箱",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "xys",
+      "source": "./",
+      "version": "1.0.0",
+      "description": "需求陪练、商业导师、总入口和工具箱更新。"
+    }
+  ]
+}
