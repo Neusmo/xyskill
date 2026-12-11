@@ -2,7 +2,21 @@
 
 xyskill 是一个 Agent 技能合集。各个技能放在 [skills/](skills/) 下，可以按需安装。
 
-**本次更新**　仓库已改名为 `xyskill`。安装地址已更新，使用陪练时仍调用 `xys-demand-practice`。[更新日志](CHANGELOG.md)
+**本次更新**　从仓库首页点进 [skills/](skills/) 就能看到技能目录，再选 `xys-demand-practice` 进入需求陪练。[更新日志](CHANGELOG.md)
+
+```text
+xyskill/
+├── README.md
+├── CHANGELOG.md
+├── bin/                       安装器
+├── package.json               npm 安装入口
+└── skills/
+    ├── README.md              技能目录
+    └── xys-demand-practice/
+        ├── SKILL.md
+        ├── agents/
+        └── references/
+```
 
 ## 创业案例共读与需求判断 · 1.2.0
 
