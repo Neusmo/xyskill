@@ -7,5 +7,5 @@
   "bin": { "xys-demand-practice": "bin/install.mjs" },
   "engines": { "node": ">=18" },
   "files": ["bin/", "skills/"],
-  "repository": { "type": "git", "url": "https://github.com/Neusmo/xys-demand-practice.git" }
+  "repository": { "type": "git", "url": "https://github.com/Neusmo/xyskill.git" }
 }
