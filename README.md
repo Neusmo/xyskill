@@ -1,8 +1,8 @@
 # xyskill
 
-和 AI 一起读一门真实生意，练习判断顾客的需求。也可以带着自己的商业决定，听听不同方法会给出什么建议。
+和 AI 共读真实生意、练习判断需求、讨论自己的商业决定，或复核一次判断。
 
-**本次更新 · 工具箱 1.0.0**　装好后用 `xys` 开始聊，想升级时说「更新 xyskill」。[更新日志](CHANGELOG.md)
+**本次更新 · 工具箱 1.1.0**　读完案例，可以请商业导师接着评同一门生意。也可以请 xys 用芒格的 25 项复核一次判断。[更新日志](CHANGELOG.md) · [发行页](https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.1.0)
 
 ## 快速开始
 
@@ -37,6 +37,7 @@ npx -y skills add Neusmo/xyskill -g --all
 | [xys](skills/xys/) | 有问题但拿不准该用哪个技能，直接从这里开始。 |
 | [需求陪练](skills/xys-demand-practice/) | 想听真实生意、自己练一道需求判断题，或回到以前的案例。 |
 | [商业导师](skills/xys-business-mentor/) | 想讨论自己的生意，或比较一个商业决定在不同假设下该怎么做。 |
+| [心理倾向审查](skills/xys-psych-check/) | 想检查自己、AI 或他人的某项判断依据是否充分。 |
 | [更新 xyskill](skills/xys-update/) | 查当前版本、看更新了什么，或更新已经安装的工具箱。 |
 
 ## 更新与帮助
