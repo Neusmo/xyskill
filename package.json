@@ -1,11 +1,23 @@
 {
   "name": "xys-demand-practice",
-  "version": "1.2.0",
+  "version": "1.3.3",
   "private": true,
   "description": "和 Agent 一起读真实生意，或练一道需求判断题",
   "type": "module",
-  "bin": { "xys-demand-practice": "bin/install.mjs" },
-  "engines": { "node": ">=18" },
-  "files": ["bin/", "skills/"],
-  "repository": { "type": "git", "url": "https://github.com/Neusmo/xyskill.git" }
+  "bin": {
+    "xys-demand-practice": "bin/install.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin/",
+    "skills/README.md",
+    "skills/xys-demand-practice/",
+    "CHANGELOG.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Neusmo/xyskill.git"
+  }
 }
