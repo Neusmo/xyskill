@@ -1,74 +1,44 @@
 # xyskill
 
-xyskill 是一个 Agent 技能合集。各个技能放在 [skills/](skills/) 下，可以按需安装。版本号跟着各自的技能走，工具箱暂不设统一版本号。
+和 AI 一起读一门真实生意，练习判断顾客的需求。也可以带着自己的商业决定，听听不同方法会给出什么建议。
 
-**本次更新**　需求陪练 1.3.3 能接着上次的案例查经营账。新增的 xys 商业导师 0.1.0 可以陪你比较同一个商业决定的两种做法。[技能目录](skills/) · [更新日志](CHANGELOG.md)
+**本次更新 · 工具箱 1.0.0**　装好后用 `xys` 开始聊，想升级时说「更新 xyskill」。[更新日志](CHANGELOG.md)
+
+## 快速开始
+
+### 1. 安装
+
+第一次安装，在终端运行：
+
+```sh
+npx -y skills add Neusmo/xyskill -g --all
+```
+
+这会在当前用户下安装整套工具箱。已经装过旧版的用户请看[原地升级](docs/安装与更新.md#从早期版本升级)。[只装到一个项目、单装技能或使用 Claude Code 插件](docs/安装与更新.md)
+
+### 2. 把问题交给 xys
+
+安装后打开新对话。在支持斜杠调用的 Agent 里输入：
 
 ```text
-xyskill/
-├── README.md
-├── CHANGELOG.md
-├── bin/                       安装器
-├── package.json               需求陪练的 npm 包清单
-└── skills/
-    ├── README.md              技能目录
-    ├── xys-demand-practice/
-    │   ├── SKILL.md
-    │   ├── agents/
-    │   ├── references/
-    │   └── scripts/
-    └── xys-business-mentor/
-        ├── SKILL.md
-        ├── agents/
-        └── references/
+/xys 给我讲一个小生意，我想知道顾客为什么愿意付钱。
 ```
 
-## 创业案例共读与需求判断 · 1.3.3
+在 Codex 中用 `$xys`；也可以直接说「用 xys 帮我看看，我的会员为什么不续费」。想先自己判断，就说「出一道题，先别告诉我后来怎么样」。
 
-回到原项目，就能找到放在项目外的案例库；说“接着讲”时，教练先核对还欠哪笔经营账。选新案例会优先查能检验当事人决定的记录，例如招股书与后续披露、订单、工时或成本。[查看 xys-demand-practice](skills/xys-demand-practice/) · [1.3.3 发布页](https://github.com/Neusmo/xyskill/releases/tag/xys-demand-practice-v1.3.3)
+### 3. 接着聊
 
-## xys 商业导师 · 0.1.0
+说「这笔钱最后是谁付的」就能继续当前讨论。需求陪练会在你同意的位置保存案例。回到原项目后，可以说「用 xys 接着聊上次那个案例」。
 
-带来一家真实公司、自己的生意或一个假设，导师会从你眼前要作的决定进入，按问题选择有出处的方法。它可以把蒂尔的价值捕获、巴菲特与芒格的经营和投资判断、科斯拉的风险验证放到同一个决定下比较，检验你的判断，并指出哪些事实会让建议改变。[查看 xys-business-mentor](skills/xys-business-mentor/) · [0.1.0 发布页](https://github.com/Neusmo/xyskill/releases/tag/xys-business-mentor-v0.1.0)
+## 技能目录
 
-## 安装技能
+| 技能 | 什么时候用 |
+| --- | --- |
+| [xys](skills/xys/) | 有问题但拿不准该用哪个技能，直接从这里开始。 |
+| [需求陪练](skills/xys-demand-practice/) | 想听真实生意、自己练一道需求判断题，或回到以前的案例。 |
+| [商业导师](skills/xys-business-mentor/) | 想讨论自己的生意，或比较一个商业决定在不同假设下该怎么做。 |
+| [更新 xyskill](skills/xys-update/) | 查当前版本、看更新了什么，或更新已经安装的工具箱。 |
 
-在要使用技能的项目目录运行下面的命令，两项技能会装到该项目的 `.agents/skills/`。
+## 更新与帮助
 
-```sh
-npx --yes skills@1.10.1 add Neusmo/xyskill --skill xys-demand-practice xys-business-mentor --agent codex --copy -y
-```
-
-只安装需求陪练：
-
-```sh
-npx --yes skills@1.10.1 add Neusmo/xyskill --skill xys-demand-practice --agent codex --copy -y
-```
-
-只安装商业导师：
-
-```sh
-npx --yes skills@1.10.1 add Neusmo/xyskill --skill xys-business-mentor --agent codex --copy -y
-```
-
-已经安装 1.2.0 的用户可以直接把这句话发给 Agent。
-
-> 请从 https://github.com/Neusmo/xyskill 把我的 xys-demand-practice 就地升级到 1.3.3，找到原技能目录，用该版本的安装器升级，并对照发布标签核对安装文件。
-
-```sh
-npx --yes github:Neusmo/xyskill#xys-demand-practice-v1.3.3
-```
-
-这条升级命令默认使用 `~/.agents/skills`。原技能在其他目录时，在命令末尾加 `--dest <原技能父目录>`，例如 `--dest ~/.claude/skills`。
-
-技能发布页：[需求陪练 1.3.3](https://github.com/Neusmo/xyskill/releases/tag/xys-demand-practice-v1.3.3) · [xys 商业导师 0.1.0](https://github.com/Neusmo/xyskill/releases/tag/xys-business-mentor-v0.1.0)
-
-也可以把这句话发给 Agent，同时安装两项并核对：
-
-> 请用 npm 命令从 https://github.com/Neusmo/xyskill 同时安装 xys-demand-practice 1.3.3 和 xys-business-mentor 0.1.0 到我使用的技能目录，装好后分别核对版本。
-
-## 开始试用
-
-在 Agent 里打开新对话，选择技能，或说「用 xys-demand-practice 跟我聊一个生意」或「用 xys-business-mentor 和我讨论这个商业决定」。想自己判断就说「出一道题，我先想想」。想续上次的讨论，就说「上次那个案例，哪些账已经讲清，哪些还缺资料？」
-
-档案放在当前可写工作区，也可以指定保存位置。在只支持聊天的环境，Agent 会给你一段能复制到下次对话的进度。
+在 Agent 里说 **「更新 xyskill」**。已有的案例留在原位置；遇到你改过的技能文件，更新器会告诉你要核对的路径。[安装与更新详情](docs/安装与更新.md) · [历版说明](CHANGELOG.md) · [反馈问题](https://github.com/Neusmo/xyskill/issues)

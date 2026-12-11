@@ -1,6 +1,9 @@
 # 技能目录
 
-请按技能名选择要安装的版本。各项技能分别发行。
+从 [xys](xys/) 开始，直接说想做的事。也可以点名选择：
 
-- [xys-demand-practice · 需求陪练](xys-demand-practice/) — 和 AI 聊一个真实生意，或在揭晓前自己判断顾客的需求。[公开版 1.3.3](https://github.com/Neusmo/xyskill/releases/tag/xys-demand-practice-v1.3.3) · [安装与试用](../README.md#安装技能)
-- [xys-business-mentor · xys 商业导师](xys-business-mentor/) — 讨论商业决策时，先看你真正卡住的分歧，再选合适的方法一起推演。[公开版 0.1.0](https://github.com/Neusmo/xyskill/releases/tag/xys-business-mentor-v0.1.0) · [安装与试用](../README.md#安装技能)
+- [需求陪练](xys-demand-practice/) · 看一个真实生意、自己练一道题、续聊旧案例。
+- [商业导师](xys-business-mentor/) · 推演自己眼前的商业决定。
+- [更新 xyskill](xys-update/) · 查看或更新已经安装的工具箱。
+
+[快速开始](../README.md#快速开始) · [安装与更新详情](../docs/安装与更新.md)

@@ -1,0 +1,26 @@
+name: Verify toolbox
+on: [pull_request, push, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check release manifests and install this checkout in the runner account
+        run: |
+          python3 tools/check-release.py
+          git config --global url."file://$GITHUB_WORKSPACE".insteadOf https://github.com/Neusmo/xyskill
+          git config --global --add url."file://$GITHUB_WORKSPACE".insteadOf https://github.com/Neusmo/xyskill.git
+          cd "$RUNNER_TEMP"
+          npx -y skills add Neusmo/xyskill -g --all
+          python3 "$GITHUB_WORKSPACE/tools/check-release.py" --installed "$HOME/.agents/skills"
+      - name: Verify an in-place upgrade and case preservation
+        run: python3 tools/check-upgrade.py

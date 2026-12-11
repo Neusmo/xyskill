@@ -1,0 +1,14 @@
+{
+  "name": "xys",
+  "version": "1.0.0",
+  "description": "用真实案例练需求判断，或和商业导师推演自己的生意。",
+  "skills": [
+    "./skills/xys",
+    "./skills/xys-demand-practice",
+    "./skills/xys-business-mentor",
+    "./skills/xys-update"
+  ],
+  "author": {
+    "name": "Neusmo"
+  }
+}

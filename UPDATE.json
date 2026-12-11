@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "notice": "一条命令装好工具箱，用 xys 开始共读或讨论生意，说「更新 xyskill」沿用原安装位置。",
+  "details_url": "https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.0.0",
+  "skills": [
+    "xys",
+    "xys-demand-practice",
+    "xys-business-mentor",
+    "xys-update"
+  ]
+}
