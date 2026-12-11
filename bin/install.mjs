@@ -1,35 +1,22 @@
 #!/usr/bin/env node
+import { createHash } from 'node:crypto'
 import { cp, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const name = 'xys-demand-practice'
 const source = fileURLToPath(new URL('../skills/xys-demand-practice/', import.meta.url))
-const args = process.argv.slice(2)
+const upgradeVersions = new Map([
+  ['6616f1ca4a1dfbb3784c59274e031813fff46d9eddf85b39bb24581d5d0c19e5', '1.3.2'],
+  ['bf4f058f9713e6b24d5129485abc937ea8d14f5f9188206af50f9fb4b0d3b469', '1.2.0'],
+  ['0175fcbafd659240c7347b97b3d0dfac5c7ad85b04062857f6263b3ae14576c6', '1.3.0'],
+  ['7fda471e384b1603ff81968d1358b6faba4bbf7ba36f146aaeead50e4f975f24', '1.3.1'],
+  ['f1f81f8606d772ee7c9c3f4e34ea8ced664a6829ff617f773d756563fdd07d9e', '1.3.1'],
+])
+const upgradePrefix = '.' + name + '-upgrade-'
 
-async function sameContents(original, installed) {
-  const expected = await readdir(original, { withFileTypes: true })
-  const entries = await readdir(installed, { withFileTypes: true })
-  if (expected.length !== entries.length) return false
-  const names = new Map(entries.map(item => [item.name, item]))
-  for (const item of expected) {
-    const found = names.get(item.name)
-    if (!found) return false
-    const left = join(original, item.name)
-    const right = join(installed, item.name)
-    if (item.isDirectory() && found.isDirectory()) {
-      if (!await sameContents(left, right)) return false
-    } else if (item.isFile() && found.isFile()) {
-      if (!(await readFile(left)).equals(await readFile(right))) return false
-    } else {
-      return false
-    }
-  }
-  return true
-}
-
-async function existing(path) {
+async function statIfPresent(path) {
   try {
     return await lstat(path)
   } catch (error) {
@@ -38,9 +25,97 @@ async function existing(path) {
   }
 }
 
+function sha256(data) {
+  return createHash('sha256').update(data).digest('hex')
+}
+
+// Include every name and type, including empty directories. Do not follow internal links.
+async function fingerprint(root) {
+  const entries = []
+  async function visit(relative) {
+    const directory = join(root, relative)
+    for (const item of await readdir(directory, { withFileTypes: true })) {
+      const path = relative ? relative + '/' + item.name : item.name
+      if (item.isDirectory()) {
+        entries.push([path, 'dir'])
+        await visit(path)
+      } else if (item.isFile()) {
+        entries.push([path, sha256(await readFile(join(root, path)))])
+      } else {
+        entries.push([path, 'other'])
+      }
+    }
+  }
+  await visit('')
+  entries.sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
+  return sha256(JSON.stringify(entries))
+}
+
+async function fingerprintAtEntry(target, current) {
+  if (!current || (!current.isDirectory() && !current.isSymbolicLink())) return undefined
+  try {
+    return await fingerprint(target)
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return undefined
+    throw error
+  }
+}
+
+function running(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return error.code !== 'ESRCH'
+  }
+}
+
+// A stopped process may have moved the old directory aside before placing the new one.
+async function restoreInterrupted(parent, target) {
+  const candidates = []
+  for (const item of await readdir(parent, { withFileTypes: true })) {
+    if (!item.isDirectory() || !item.name.startsWith(upgradePrefix)) continue
+    const pidText = item.name.slice(upgradePrefix.length).split('-')[0]
+    if (!/^[1-9][0-9]*$/.test(pidText)) continue
+    const previous = join(parent, item.name, 'previous')
+    if (!(await statIfPresent(previous))) continue
+    if (running(Number(pidText))) throw new Error('升级正在进行，请稍后重试：' + target)
+    candidates.push(previous)
+  }
+  if (candidates.length === 0) return
+  if (candidates.length > 1) throw new Error('检测到多份未完成升级的原目录，请先核对：\n' + candidates.join('\n'))
+  if (!(await statIfPresent(target))) await rename(candidates[0], target)
+}
+
+async function replaceCleanVersion(target, staged, version, installed, oldVersion) {
+  const stage = dirname(staged)
+  const previous = join(stage, 'previous')
+  const backup = join(stage, 'backup-' + oldVersion)
+  await rename(target, previous)
+  try {
+    // Catch edits or replacement by a different directory while the new copy was staged.
+    const moved = await lstat(previous)
+    if (!moved.isDirectory() || await fingerprint(previous) !== installed) {
+      throw new Error('原入口在安装时发生变化。')
+    }
+    await rename(staged, target)
+  } catch (error) {
+    if (!(await statIfPresent(target)) && await statIfPresent(previous)) {
+      await rename(previous, target)
+    }
+    if (await statIfPresent(previous)) {
+      throw new Error(error.message + '\n原目录保存在：' + previous)
+    }
+    throw error
+  }
+  await rename(previous, backup)
+  console.log('已从 ' + oldVersion + ' 升级到 ' + version + '：' + target + '\n原版本备份：' + backup)
+}
+
 async function install() {
+  const args = process.argv.slice(2)
   if (args.length === 1 && ['--help', '-h'].includes(args[0])) {
-    console.log('xys-demand-practice [--dest <skills 父目录>]\n默认安装到 ~/.agents/skills/xys-demand-practice')
+    console.log(name + ' [--dest <skills 父目录>]\n默认安装到 ~/.agents/skills/' + name + '，可原地升级未修改的 1.2.0、1.3.0 或 1.3.1。')
     return
   }
   if (args.length && !(args.length === 2 && args[0] === '--dest' && args[1].trim())) {
@@ -49,23 +124,37 @@ async function install() {
   const parent = args.length ? resolve(args[1]) : join(homedir(), '.agents', 'skills')
   const target = join(parent, name)
   await mkdir(parent, { recursive: true })
-  const current = await existing(target)
-  if (current) {
-    if ((current.isDirectory() || current.isSymbolicLink()) && await sameContents(source, target)) {
-      console.log('已安装相同内容：' + target)
-      return
-    }
-    throw new Error('已存在同名技能或链接：' + target + '\n更换旧版本前，请先移走或备份该目录，再运行安装。')
+  if (!(await statIfPresent(target))) await restoreInterrupted(parent, target)
+  const current = await statIfPresent(target)
+  const installed = await fingerprintAtEntry(target, current)
+  const desired = await fingerprint(source)
+  if (installed === desired) {
+    console.log('已安装相同内容：' + target)
+    return
   }
-  const staging = await mkdtemp(join(dirname(target), '.' + basename(target) + '-'))
+  const oldVersion = upgradeVersions.get(installed)
+  if (current && (!current.isDirectory() || !oldVersion)) {
+    throw new Error('保留了现有同名技能或链接：' + target + '\n请先核对并备份本地内容，或用 --dest 另选目录。')
+  }
+  const stage = await mkdtemp(join(parent, upgradePrefix + process.pid + '-'))
+  const staged = join(stage, 'ready')
   try {
-    const ready = join(staging, name)
-    await cp(source, ready, { recursive: true })
-    await rename(ready, target)
+    await cp(source, staged, { recursive: true })
+    if (await fingerprint(staged) !== desired) throw new Error('新版文件复制不完整：' + staged)
+    if (current) {
+      const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
+      await replaceCleanVersion(target, staged, version, installed, oldVersion)
+    } else {
+      await rename(staged, target)
+      console.log('已安装：' + target)
+    }
+    console.log('打开 Agent 的新对话，调用 ' + name + '。')
   } finally {
-    await rm(staging, { recursive: true, force: true })
+    // The only old copy may still be here after an interruption or rollback failure.
+    if (!(await statIfPresent(join(stage, 'previous'))) && !(await statIfPresent(join(stage, 'backup-' + oldVersion)))) {
+      await rm(stage, { recursive: true, force: true })
+    }
   }
-  console.log('已安装：' + target + '\n打开 Agent 的新对话，调用 xys-demand-practice。')
 }
 
 install().catch(error => {
