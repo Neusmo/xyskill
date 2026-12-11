@@ -1,0 +1,4 @@
+interface:
+  display_name: "创业案例共读与需求判断"
+  short_description: "从一门生意的顾客、做法和一笔账讲到实际结果。可续读、看案例档案或自己先判断。"
+  default_prompt: "用 $xys-demand-practice 跟我聊一个有真实经营后续的案例。先讲清顾客原来怎么办，再讲当事人做了什么、后来怎样。"
