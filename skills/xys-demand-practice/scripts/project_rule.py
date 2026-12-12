@@ -5,11 +5,9 @@ from pathlib import Path
 import stat
 import tempfile
 
-from casefile import writing
-
-
 MAIN = 'AGENTS.md'
 SUPPLEMENT = '案例库位置.md'
+LOCK = '.xys-demand-practice.lock'
 PREFIX = '<!-- xys-demand-practice:library '
 LIB = '案例库：'
 OWNER = '读者目录（相对库根）：'
@@ -120,15 +118,25 @@ def write_atomic(path, data):
             temp.unlink()
 
 
-def bind(project, folder, owner, reader, replace):
+def bind_locked(project, folder, owner, reader, replace):
+    """Update the binding while the caller holds the project lock."""
     folder = folder.resolve(strict=True)
     owner = (owner or folder).resolve(strict=True)
     if not owner.is_dir():
         raise ValueError(f'读者目录必须是文件夹：{owner}')
     relative_owner = owner.relative_to(folder)
     current, _ = lookup(project, reader)
-    if current and current[1:] == (folder, owner):
-        return current[0]
+    if current:
+        path, previous, previous_owner = current
+        if (previous, previous_owner) == (folder, owner):
+            return path
+        if not replace:
+            raise ValueError(f'这个项目已约定使用 {previous}（读者目录 {previous_owner}）。'
+                             '读者确认改用新位置后，可带 --replace-project 更新规则。')
+    else:
+        path = project / MAIN
+        if path.is_symlink() or (path.exists() and not os.access(path, os.W_OK)):
+            path = project / SUPPLEMENT
     try:
         place = folder.relative_to(project).as_posix()
     except ValueError:
@@ -137,37 +145,24 @@ def bind(project, folder, owner, reader, replace):
     title = '## 本项目的案例库' if reader is None else '## 本项目的案例库（' + one_line(reader) + '）'
     block = [start, title, '', LIB + one_line(place), OWNER + one_line(relative_owner.as_posix()),
              '新对话从上面的读者目录打开《建库记录.md》，按其中的案例位置接着读。', end]
-    with writing(project / '.xys-demand-practice.lock'):
-        current, _ = lookup(project, reader)
-        if current:
-            path, previous, previous_owner = current
-            if (previous, previous_owner) == (folder, owner):
-                return path
-            if not replace:
-                raise ValueError(f'这个项目已约定使用 {previous}（读者目录 {previous_owner}）。'
-                                 '读者确认改用新位置后，可带 --replace-project 更新规则。')
-        else:
-            path = project / MAIN
-            if path.is_symlink() or (path.exists() and not os.access(path, os.W_OK)):
-                path = project / SUPPLEMENT
-        if path.is_symlink() or (path.exists() and not os.access(path, os.W_OK)):
-            raise ValueError(f'这份项目规则无法安全写入：{path}')
-        data = content(path)
-        source = data.decode('utf-8-sig')
-        nl = '\r\n' if '\r\n' in source else '\n'
-        section = nl.join(block) + nl
-        lines = source.splitlines(keepends=True)
-        item = entry(lines, sections(lines), reader)
-        if item:
-            lines, begin, stop, _ = item
-            updated = ''.join(lines[:begin]) + section + ''.join(lines[stop:])
-        else:
-            sep = '' if not source else (nl if source.endswith(('\n', '\r')) else nl * 2)
-            updated = source + sep + section
-        bom = b'\xef\xbb\xbf' if data.startswith(b'\xef\xbb\xbf') else b''
-        if path.is_symlink() or content(path) != data:
-            raise ValueError(f'项目规则刚刚被别的程序修改，请读回后重试：{path}')
-        write_atomic(path, bom + updated.encode())
-        if lookup(project, reader)[0] != (path, folder, folder / relative_owner):
-            raise ValueError(f'写入后未能核对项目规则：{path}')
-        return path
+    if path.is_symlink() or (path.exists() and not os.access(path, os.W_OK)):
+        raise ValueError(f'这份项目规则无法安全写入：{path}')
+    data = content(path)
+    source = data.decode('utf-8-sig')
+    nl = '\r\n' if '\r\n' in source else '\n'
+    section = nl.join(block) + nl
+    lines = source.splitlines(keepends=True)
+    item = entry(lines, sections(lines), reader)
+    if item:
+        lines, begin, stop, _ = item
+        updated = ''.join(lines[:begin]) + section + ''.join(lines[stop:])
+    else:
+        sep = '' if not source else (nl if source.endswith(('\n', '\r')) else nl * 2)
+        updated = source + sep + section
+    bom = b'\xef\xbb\xbf' if data.startswith(b'\xef\xbb\xbf') else b''
+    if path.is_symlink() or content(path) != data:
+        raise ValueError(f'项目规则刚刚被别的程序修改，请读回后重试：{path}')
+    write_atomic(path, bom + updated.encode())
+    if lookup(project, reader)[0] != (path, folder, folder / relative_owner):
+        raise ValueError(f'写入后未能核对项目规则：{path}')
+    return path

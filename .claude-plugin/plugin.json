@@ -1,12 +1,13 @@
 {
   "name": "xys",
-  "version": "1.1.1",
-  "description": "读真实案例、练需求判断、评生意，也可以审查判断中的心理倾向。",
+  "version": "1.2.0",
+  "description": "共读真实商业案例，检查经营判断和心理倾向，或把一段话讲清楚。",
   "skills": [
     "./skills/xys",
     "./skills/xys-demand-practice",
     "./skills/xys-business-mentor",
     "./skills/xys-psych-check",
+    "./skills/xys-speak-human",
     "./skills/xys-update"
   ],
   "author": {

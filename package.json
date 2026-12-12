@@ -1,8 +1,8 @@
 {
   "name": "xys-demand-practice",
-  "version": "1.3.6",
+  "version": "1.4.0",
   "private": true,
-  "description": "和 Agent 一起读真实生意，或练一道需求判断题",
+  "description": "和 Agent 共读真实商业案例，保存原话、出处和自己的判断",
   "type": "module",
   "bin": {
     "xys-demand-practice": "bin/install.mjs"

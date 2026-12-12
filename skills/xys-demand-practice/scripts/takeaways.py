@@ -13,7 +13,10 @@ from typing import Optional
 from urllib.parse import quote
 
 sys.dont_write_bytecode = True
-from casefile import OPENING, TRANSCRIPT, digest, identity_for, replace_file, writing
+from casefile import (
+    OPENING, TRANSCRIPT, add_write_rule_args, check_write_rules, digest, identity_for, no_rule_check, replace_file,
+    writing,
+)
 
 
 INDEX = "我的收获.md"
@@ -207,7 +210,7 @@ def read_index(path):
     return content
 
 
-def save_or_observe(args):
+def save_or_observe(args, recheck_rules=no_rule_check):
     reader = args.reader.expanduser().resolve(strict=True)
     if not reader.is_dir():
         raise ValueError("请提供已确认的读者目录。")
@@ -263,10 +266,12 @@ def save_or_observe(args):
                 raise ValueError("这条发言已记过另一观察状态，请核对索引中的原记录。")
             already_saved = previous is not None and previous[2] == reference_key
 
+        recheck_rules()
         with writing(case_lock):
             source = transcript.read_bytes()
             turns = find_turns(source, references, allow_drafts=already_saved)
             if already_saved:
+                recheck_rules()
                 return entry_id
             if (saving and bounds) or (not saving and previous):
                 raise ValueError("这条记录已有摘句或提示出处，请在索引中核对原记录。")
@@ -303,6 +308,7 @@ def save_or_observe(args):
                 updated = original[:start] + entry + body + "\n" + original[end:]
 
             anchored = add_anchors(source, turns.values())
+            recheck_rules()
             if anchored != source:
                 replace_file(transcript, anchored)
                 if transcript.read_bytes() != anchored:
@@ -337,11 +343,13 @@ def main():
         command.add_argument("--prompt-quote")
         command.add_argument("--date", type=local_date, default=date.today().isoformat())
         command.add_argument("--note", type=one_line)
+        add_write_rule_args(command)
     observe.add_argument("takeaway", help="save 输出的收获编号")
     args = parser.parse_args()
     if args.command == "observe" and not re.fullmatch(ENTRY_ID, args.takeaway):
         parser.error("请使用 save 输出的完整收获编号。")
-    print(save_or_observe(args))
+    recheck_rules = check_write_rules(args)
+    print(save_or_observe(args, recheck_rules))
 
 
 if __name__ == "__main__":

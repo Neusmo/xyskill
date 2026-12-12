@@ -21,6 +21,8 @@ def require(condition, message):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--installed', type=Path, help='skill parent directory in the clean test account')
+    parser.add_argument('--worktree', action='store_true',
+                        help='allow additional draft skills beyond the published update manifest')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     version = (root / 'VERSION').read_text().strip()
@@ -34,9 +36,12 @@ def main():
             'Missing update notice or release link')
     entries = sorted((root / 'skills').glob('*/SKILL.md'))
     names = sorted(entry.parent.name for entry in entries)
-    require(names == sorted(update['skills']), 'Skill directories and update manifest differ')
     require(sorted(plugin['skills']) == sorted('./skills/' + n for n in names),
-            'Claude plugin and update manifest differ')
+            'Claude plugin and skill directories differ')
+    if args.worktree:
+        require(set(update['skills']) <= set(names), 'Published skills are missing from the worktree')
+    else:
+        require(names == sorted(update['skills']), 'Skill directories and update manifest differ')
     for entry in entries:
         name = entry.parent.name
         metadata = entry.read_text().split('---', 2)[1]
@@ -44,7 +49,8 @@ def main():
         if args.installed:
             require(files(entry.parent) == files(args.installed / name),
                     'Installed files differ for ' + name)
-    print(version, ', '.join(names))
+    version_label = f'Worktree based on {version}' if args.worktree else version
+    print(version_label, ', '.join(names))
 
 
 if __name__ == '__main__':
