@@ -1,6 +1,6 @@
 {
   "name": "xys-demand-practice",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "private": true,
   "description": "和 Agent 一起读真实生意，或练一道需求判断题",
   "type": "module",

@@ -1,7 +1,7 @@
 {
-  "version": "1.1.0",
-  "notice": "需求陪练优先讲有后续的案例，商业导师围绕眼前取舍展开，新增心理倾向审查。",
-  "details_url": "https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.1.0",
+  "version": "1.1.1",
+  "notice": "读案例时可收录自己的判断，换个案例再回看。商业导师会讲清用了谁的框架、哪些证据改变了判断。",
+  "details_url": "https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.1.1",
   "skills": [
     "xys",
     "xys-demand-practice",

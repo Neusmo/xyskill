@@ -3,7 +3,7 @@
 从 [xys](xys/) 开始，直接说想做的事。也可以点名选择：
 
 - [需求陪练](xys-demand-practice/) · 看一个真实生意、自己练一道题、续聊旧案例。
-- [商业导师](xys-business-mentor/) · 推演自己眼前的商业决定。
+- [商业导师](xys-business-mentor/) · 评一家公司，或推演眼前的商业决定。
 - [心理倾向审查](xys-psych-check/) · 检查一个判断有哪些证据，以及哪些心理倾向可能影响了判断。
 - [更新 xyskill](xys-update/) · 查看或更新已经安装的工具箱。
 
