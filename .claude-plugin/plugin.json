@@ -1,6 +1,6 @@
 {
   "name": "xys",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "读真实案例、练需求判断、评生意，也可以审查判断中的心理倾向。",
   "skills": [
     "./skills/xys",

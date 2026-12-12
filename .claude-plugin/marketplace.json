@@ -5,13 +5,13 @@
   },
   "metadata": {
     "description": "xyskill 中文商业技能工具箱",
-    "version": "1.1.0"
+    "version": "1.1.1"
   },
   "plugins": [
     {
       "name": "xys",
       "source": "./",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "description": "需求陪练、商业导师、心理倾向审查、总入口和工具箱更新。"
     }
   ]
