@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 const name = 'xys-demand-practice'
 const source = fileURLToPath(new URL('../skills/xys-demand-practice/', import.meta.url))
 const upgradeVersions = new Map([
+  ['ff801f67560c3e5388c604dffa9d783f249226c1ff02b71ae4154d3180469987', '1.3.6'],
   ['091f40cc87aa345de14c719ceae18ec438592cc318563cb15880145d04d38f27', '1.3.5'],
   ['310a5d8a5b665c53bd2a70ce1f778ddc474a5908e6bf1d9b093f63482882c1a0', '1.3.4'],
   ['241ba928d554dfadd7c3e3b8dfa286d8843a8652b9213ad7d2018d85d40314c5', '1.3.3'],
@@ -118,7 +119,7 @@ async function replaceCleanVersion(target, staged, version, installed, oldVersio
 async function install() {
   const args = process.argv.slice(2)
   if (args.length === 1 && ['--help', '-h'].includes(args[0])) {
-    console.log(name + ' [--dest <skills 父目录>]\n默认安装到 ~/.agents/skills/' + name + '，可原地升级未修改的 1.2.0 至 1.3.5。')
+    console.log(name + ' [--dest <skills 父目录>]\n默认安装到 ~/.agents/skills/' + name + '，可原地升级未修改的公开版本（1.2.0 至 1.3.6）。')
     return
   }
   if (args.length && !(args.length === 2 && args[0] === '--dest' && args[1].trim())) {
