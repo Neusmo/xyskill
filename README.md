@@ -2,9 +2,11 @@
 
 xyskill 是一套给 Codex、Claude Code 等 AI 助手用的中文技能。你可以和 AI 共读一门真实的生意，带上自己的生意判断请它检查，也可以复核一次决定，或把一段难懂的话讲清楚。
 
-**本次更新 · 工具箱 1.2.0**　新增可单独调用的「xys 说人话」，说「把刚才那段讲清楚」，就能重讲一段话，同时保留原意和证据。创业案例共读会从当事人的选择讲到有记录的后续，读到一半也可以停下来谈自己的想法。[更新日志](CHANGELOG.md) · [发行页](https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.2.0)
+**本次更新 · 工具箱 1.3.0**　商业导师新增「销售大师」，可以单独问「客户愿意再看一次演示，离下单近了多少？」[更新日志](CHANGELOG.md) · [发行页](https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.3.0)
 
 ## 快速开始
+
+第一次用？看[新手入门](docs/新手入门.md)。装好后，在 Codex 里发 `$xys 新手入门`，支持斜杠命令的助手用 `/xys 新手入门`。
 
 ### 1. 安装
 
@@ -38,7 +40,7 @@ $xys 给我讲一个小生意，我想知道顾客为什么愿意付钱。
 | --- | --- |
 | [xys](skills/xys/) | 自然说出你想做什么，由它调用工具箱里的对应技能。 |
 | [创业案例共读](skills/xys-demand-practice/) | 想知道一门真实生意怎样运转、当事人怎么做、后来怎样。技能名仍是 `xys-demand-practice`。 |
-| [商业导师](skills/xys-business-mentor/) | 想检查自己对一门生意、一个创业点子或一个经营决定的判断。 |
+| [商业导师](skills/xys-business-mentor/) | 想检查自己对一门生意、一个创业点子或一个经营决定的判断，也可以单独请「销售大师」看一笔订单。 |
 | [心理倾向审查](skills/xys-psych-check/) | 想用查理·芒格的 25 项心理倾向清单复核一次判断。 |
 | [xys 说人话](skills/xys-speak-human/) | 想让一段话更容易读懂或听懂，同时保留原意和证据。 |
 | [更新 xyskill](skills/xys-update/) | 想查安装版本、看正式版改了什么，或在原位置升级整套工具箱。 |

@@ -18,24 +18,23 @@ OPENING_HEADER = "# 建库记录\n".encode("utf-8")
 TRANSCRIPT = "对话原文.md"
 FILES = {
     TRANSCRIPT: "# 对话原文\n",
-    "信息来源.md": "# 信息来源\n\n逐项记材料名、发布者、日期、链接或本地原件、原文定位，以及它能证明什么。\n",
+    "信息来源.md": "# 信息来源\n\n逐项记材料名、发布者、日期、链接或本地原件、原文位置和能确认的事实。引用数字就写明谁家的、何时的、按什么单位算。\n",
     "分析记录.md": "# 分析记录\n\n## 这次的经营决定\n\n## 钱怎么算、依据在哪里\n\n## 读者的判断、修正和待查处\n",
-    "检查表.md": "# 检查表\n\n| 本例的问题 | 讲到哪里 | 查到哪里 | 对应发言或分析 |\n| --- | --- | --- | --- |\n",
+    "检查表.md": "# 检查表\n\n| 本例的问题 | 讲到哪里 | 当前有据的事实、出处或已撤回的说法 | 对应发言或分析 |\n| --- | --- | --- | --- |\n",
 }
 
 
 def add_write_rule_args(command):
-    command.add_argument("--rules-revision", help="本轮从本机规则读到的版本标记")
+    command.add_argument("--rules-revision", help="可选，开发试教时核对本轮已读的规则版本")
     command.add_argument("--speak-human", type=Path, help="核对版本时使用的 xys-speak-human SKILL.md 路径")
 
 
 def no_rule_check():
-    """Allow the original calls that predate rules receipts."""
+    """Ordinary saves do not check development rule revisions."""
 
 
 def check_write_rules(args):
     if args.rules_revision is None:
-        print("本次沿用旧调用方式。下次请先读本机规则文件，再带 --rules-revision 保存。", file=sys.stderr)
         return no_rule_check
     from rules import check_revision
 
