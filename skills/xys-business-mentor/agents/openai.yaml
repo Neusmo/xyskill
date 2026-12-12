@@ -1,4 +1,4 @@
 interface:
   display_name: "xys 商业导师"
-  short_description: "借五位导师的框架检查你的商业判断，提醒你哪条前提可能看错。"
+  short_description: "用五位导师的框架检查商业判断，也可单独用「销售大师」检查一笔买卖。"
   default_prompt: "用 $xys-business-mentor 帮我检查对这门生意的判断，看看哪些想法有依据，哪一步最容易踩坑。"
