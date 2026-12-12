@@ -385,7 +385,11 @@ def main():
                 action = "升级" if change["old"] else "安装"
                 print(("可" if args.check else "已") + action + " " + name)
             if not args.check:
-                print("请打开新对话加载新版。")
+                practice = parent / "xys-demand-practice"
+                if (practice / "scripts" / "rules.py").is_file():
+                    print("继续当前案例时，请从刚更新的位置重读需求陪练主文件，再按其中的规则检查接续原案：" + str(practice / "SKILL.md"))
+                else:
+                    print("请打开新对话加载新版。")
 
 
 if __name__ == "__main__":
