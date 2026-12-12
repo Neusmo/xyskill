@@ -9,13 +9,18 @@ import sys
 from uuid import UUID
 
 sys.dont_write_bytecode = True
-from casefile import TRANSCRIPT, add_messages, digest, identity_for, replace_file, writing
+from casefile import (
+    TRANSCRIPT, add_messages, add_write_rule_args, check_write_rules, digest, identity_for, no_rule_check, replace_file,
+    writing,
+)
 
 
 INDEX = "WorkBuddy采集记录.json"
 VERIFIED = "WorkBuddy实发原话.md"
 BEFORE = "WorkBuddy核对前对话原文.md"
 LINK = "[WorkBuddy 实发原话与待核轮次](原始材料/" + VERIFIED + ")"
+VERIFIED_INTRO = "# WorkBuddy 实发原话\n\n下方按公开发言时间排列，同刻或缺时间的发言保留相对顺序。\n\n"
+RECEIPT = re.compile(rb"^<!-- case-turn ([0-9a-f]{64}) ([0-9a-f]{64}) -->\n\n", re.M)
 
 
 def session_id(value):
@@ -100,6 +105,47 @@ def chronological(rows):
     return ordered
 
 
+def render_verified(header, existing, rows):
+    messages = {}
+    for row in rows:
+        identity = identity_for(row)
+        if messages.setdefault(identity, row)["text"] != row["text"]:
+            raise ValueError("同一条 WorkBuddy 实发消息有两份内容，请核对原件。")
+
+    preserved = {}
+    remainder = b""
+    if existing:
+        if not existing.startswith(VERIFIED_INTRO.encode("utf-8")):
+            raise ValueError("无法识别已有 WorkBuddy 实发原话页，请先核对原页。")
+        # The status list ends in one newline. The historical formatter starts
+        # every saved block with two more, including the first one on the page.
+        boundary = existing.find(b"\n\n\n", len(VERIFIED_INTRO.encode("utf-8")))
+        if boundary != -1:
+            cursor = boundary + 1
+            for match in RECEIPT.finditer(existing, cursor):
+                if match.start() < cursor:
+                    continue
+                identity = match[1].decode("ascii")
+                row = messages.get(identity)
+                if row is None or identity in preserved or match[2] != digest(row["text"]).encode("ascii"):
+                    raise ValueError("旧对照页的实发标记与采集记录无法对应，请核对原页。")
+                body = row["text"].encode("utf-8") + b"\n"
+                if not existing.startswith(body, match.end()):
+                    raise ValueError("旧对照页的实发正文与采集记录有异，请核对原页。")
+                end = match.end() + len(body)
+                # Cut at the known body boundary. Inside it, even an exact copy
+                # of another message's receipt is still part of this message.
+                preserved[identity] = existing[cursor:end]
+                cursor = end
+            if not preserved:
+                raise ValueError("旧对照页的消息区没有可核对的实发标记，请核对原页。")
+            remainder = existing[cursor:]
+
+    blocks = [preserved[identity] if identity in preserved else add_messages(b"", [row])
+              for identity, row in messages.items()]
+    return header + b"".join(blocks) + remainder
+
+
 def in_project(event, project):
     cwd = event.get("cwd")
     return isinstance(cwd, str) and Path(cwd).is_absolute() and Path(cwd).resolve() == project
@@ -145,7 +191,7 @@ def read_turns(source, project, wanted):
     return turns
 
 
-def collect(case, registration=None):
+def collect(case, registration=None, recheck_rules=no_rule_check):
     materials = case / "原始材料"
     transcript = case / TRANSCRIPT
     if not transcript.is_file():
@@ -162,6 +208,7 @@ def collect(case, registration=None):
             for number in range(first, last + 1):
                 entry["turns"].setdefault(str(number), [])
         if not archive:
+            recheck_rules()
             print("本案尚无 WorkBuddy 待核范围。")
             return
         all_rows = []
@@ -192,10 +239,12 @@ def collect(case, registration=None):
                           "已存输入，最终答复待实发核对" if rows else "输入和最终答复均待核")
                 status.append(f"- {ident} 第 {number} 轮，{detail}。")
         all_rows = chronological(all_rows)
-        public = ("# WorkBuddy 实发原话\n\n下方按公开发言时间排列，同刻或缺时间的发言保留相对顺序。\n\n"
-                  + "\n".join(status + issues) + "\n").encode("utf-8")
+        public_file = materials / VERIFIED
+        public_header = (VERIFIED_INTRO + "\n".join(status + issues) + "\n").encode("utf-8")
+        public = render_verified(public_header, public_file.read_bytes() if public_file.exists() else b"", all_rows)
         original = transcript.read_bytes()
         # Persist the scope before the reply. A later sync can replay interrupted writes.
+        recheck_rules()
         replace_file(path, (json.dumps(archive, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
         if LINK.encode("utf-8") not in original:
             note = "\n> " + LINK + "。会话归属和正文可逐轮对照。"
@@ -207,7 +256,6 @@ def collect(case, registration=None):
             head, split, body = original.partition(b"\n")
             original = head + split + note.encode("utf-8") + b"\n" + body
         if all_rows:
-            public = add_messages(public, all_rows)
             # Preserve an old manually transcribed version, even when it reused
             # the real ID and the sent message later gained a paragraph.
             for row in all_rows:
@@ -218,7 +266,7 @@ def collect(case, registration=None):
                     label = "> 旧录与已核实的实发原话不同，见本页顶部的逐轮核对。\n".encode("utf-8")
                     original = original.replace(start, label + start.replace(b"case-turn", b"case-draft"))
             original = add_messages(original, all_rows)
-        for target, content in [(materials / VERIFIED, public), (transcript, original)]:
+        for target, content in [(public_file, public), (transcript, original)]:
             if not target.exists() or target.read_bytes() != content:
                 replace_file(target, content)
             if target.read_bytes() != content:
@@ -235,8 +283,9 @@ def main():
     export = subs.add_parser("export", help="输出可交给建库记录工具的可见消息 JSON")
     track = subs.add_parser("track", help="登记并核对本案已发生的指定轮次")
     sync = subs.add_parser("sync", help="回补本案过去已登记范围内的实发末答")
-    track.add_argument("case", type=Path)
-    sync.add_argument("case", type=Path)
+    for cmd in (track, sync):
+        cmd.add_argument("case", type=Path)
+        add_write_rule_args(cmd)
     for cmd in (export, track):
         group = cmd.add_mutually_exclusive_group(required=True)
         group.add_argument("--session", help="当前宿主提供的真实会话 UUID")
@@ -246,13 +295,15 @@ def main():
         cmd.add_argument("--last", type=int, required=True, help="本次已发生且获准收录的最后一轮")
     args = parser.parse_args()
     if args.command == "sync":
-        return collect(args.case.resolve())
+        recheck_rules = check_write_rules(args)
+        return collect(args.case.resolve(), recheck_rules=recheck_rules)
     source = find_source(args)
     project = args.project.expanduser().resolve()
     if args.first < 1 or args.last < args.first:
         raise ValueError("需要明确的本案例轮次范围。")
     if args.command == "track":
-        return collect(args.case.resolve(), (source, project, args.first, args.last))
+        recheck_rules = check_write_rules(args)
+        return collect(args.case.resolve(), (source, project, args.first, args.last), recheck_rules)
     turns = read_turns(source, project, set(range(args.first, args.last + 1)))
     print(json.dumps([row for rows in turns.values() for row in rows], ensure_ascii=False))
 

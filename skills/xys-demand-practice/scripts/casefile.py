@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 import tempfile
 from contextlib import contextmanager
+from functools import partial
 from urllib.parse import quote
 from uuid import uuid4
 
@@ -21,6 +22,26 @@ FILES = {
     "分析记录.md": "# 分析记录\n\n## 这次的经营决定\n\n## 钱怎么算、依据在哪里\n\n## 读者的判断、修正和待查处\n",
     "检查表.md": "# 检查表\n\n| 本例的问题 | 讲到哪里 | 查到哪里 | 对应发言或分析 |\n| --- | --- | --- | --- |\n",
 }
+
+
+def add_write_rule_args(command):
+    command.add_argument("--rules-revision", help="本轮从本机规则读到的版本标记")
+    command.add_argument("--speak-human", type=Path, help="核对版本时使用的 xys-speak-human SKILL.md 路径")
+
+
+def no_rule_check():
+    """Allow the original calls that predate rules receipts."""
+
+
+def check_write_rules(args):
+    if args.rules_revision is None:
+        print("本次沿用旧调用方式。下次请先读本机规则文件，再带 --rules-revision 保存。", file=sys.stderr)
+        return no_rule_check
+    from rules import check_revision
+
+    recheck = partial(check_revision, args.rules_revision, speak_human=args.speak_human)
+    recheck()
+    return recheck
 
 
 @contextmanager
@@ -108,7 +129,7 @@ def read_opening(path):
     return data
 
 
-def record_opening(path, rows, progress):
+def record_opening(path, rows, progress, recheck_rules=no_rule_check):
     if not progress.strip() or len(progress.splitlines()) != 1:
         raise ValueError("请用一行写清实际完成和下一步。")
     # Validate the complete batch before creating any directories.
@@ -116,6 +137,7 @@ def record_opening(path, rows, progress):
     with writing(path.parent / ".opening.lock"):
         original = read_opening(path) if path.exists() else OPENING_HEADER
         updated = add_messages(original, rows)
+        recheck_rules()
         if updated != original:
             updated += ("\n**当时进度**　" + progress.strip() + "\n").encode("utf-8")
             replace_file(path, updated)
@@ -123,9 +145,10 @@ def record_opening(path, rows, progress):
             raise OSError(f"写入后未能核对建库记录：{path}")
 
 
-def new_case(case, opening=None):
+def new_case(case, opening=None, recheck_rules=no_rule_check):
     transcript = case / TRANSCRIPT
     with writing(case / "原始材料" / ".casefile.lock"):
+        recheck_rules()
         for name, initial in FILES.items():
             path = case / name
             if not path.exists():
@@ -144,13 +167,14 @@ def new_case(case, opening=None):
                 replace_file(transcript, original + intro)
 
 
-def open_case(case, opening):
+def open_case(case, opening, recheck_rules=no_rule_check):
     relative = case.relative_to(opening.parent)
     if not relative.parts or opening.name != OPENING:
         raise ValueError("请指定该读者的建库记录.md，以及同一读者目录下独立的案例文件夹。")
     with writing(opening.parent / ".opening.lock"):
         original = read_opening(opening)
-        new_case(case, opening)
+        recheck_rules()
+        new_case(case, opening, recheck_rules)
         link = f"[查看{TRANSCRIPT}](<{quote((relative / TRANSCRIPT).as_posix())}>)"
         if link.encode("utf-8") not in original:
             note = f"\n**案例位置**　{relative.as_posix()}。首讲的送达情况见案中原话。{link}\n"
@@ -167,16 +191,19 @@ def main():
     append = sub.add_parser("append")
     append.add_argument("case", type=Path)
     append.add_argument("--input", type=Path, help="UTF-8 JSON array; defaults to stdin")
+    for command in (new, append):
+        add_write_rule_args(command)
     args = parser.parse_args()
     if args.command == "session":
         print("本地会话-" + str(uuid4()))
         return
     case = args.case.expanduser().resolve()
     if args.command == "new":
+        recheck_rules = check_write_rules(args)
         if args.opening is None:
-            new_case(case)
+            new_case(case, recheck_rules=recheck_rules)
         else:
-            open_case(case, args.opening.expanduser().resolve())
+            open_case(case, args.opening.expanduser().resolve(), recheck_rules)
         print(case)
         return
 
@@ -184,9 +211,11 @@ def main():
     if not transcript.is_file():
         raise ValueError("找不到对话原文.md。先找到原案，或确认新案位置后执行 new。")
     rows = read_rows(args.input)
+    recheck_rules = check_write_rules(args)
     with writing(case / "原始材料" / ".casefile.lock"):
         original = transcript.read_bytes()
         result = add_messages(original, rows)
+        recheck_rules()
         if result != original:
             replace_file(transcript, result)
         if transcript.read_bytes() != result:
@@ -195,6 +224,7 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.dont_write_bytecode = True
     try:
         main()
     except (OSError, ValueError) as error:

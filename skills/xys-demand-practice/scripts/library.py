@@ -1,5 +1,6 @@
 """Locate a reader's case library, or initialize one after the reader agrees."""
 import argparse
+from contextlib import ExitStack
 import hashlib
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ import tempfile
 
 # Running a read-only lookup should not add files to the installation.
 sys.dont_write_bytecode = True
+import casefile
 import project_rule
 
 
@@ -37,7 +39,8 @@ def inspect(folder):
         with guide.open(encoding='utf-8-sig') as stream:
             if stream.readline().rstrip('\r\n') == '# 案例共读':
                 return READY
-    return UNKNOWN if any(folder.iterdir()) else EMPTY[1]
+    has_files = any(item.name != project_rule.LOCK or not item.is_file() for item in folder.iterdir())
+    return UNKNOWN if has_files else EMPTY[1]
 
 
 def registry(reader):
@@ -180,6 +183,7 @@ def main():
             cmd.add_argument('--record-dir', type=Path, help='要写入项目规则的已确认读者子目录')
             cmd.add_argument('--legacy', action='store_true', help='已核对这里有早期案例档案')
         if action != 'status':
+            casefile.add_write_rule_args(cmd)
             cmd.add_argument('--project', type=Path, help='把实际库位置写入这个已绑定项目的规则')
             cmd.add_argument('--replace-project', action='store_true', help='读者已确认改用新库或个人目录')
             cmd.add_argument('--reader', help='多人共用本机时，这位读者的稳定标识')
@@ -197,6 +201,7 @@ def main():
     if getattr(args, 'replace_project', False) and project is None:
         raise ValueError('--replace-project 需要同时提供 --project')
     owner = None
+    current = None
     if getattr(args, 'record_dir', None) is not None:
         owner = (folder / args.record_dir).resolve()
         owner.relative_to(folder.resolve())
@@ -213,7 +218,11 @@ def main():
             if owner is None:
                 owner = old_owner
     state = inspect(folder)
+    if args.action == 'status':
+        print(f'{state}  {folder}')
+        return
     opening = None
+    rows = None
     if args.action == 'init' and (args.input is not None or args.progress is not None or args.record_dir is not None):
         if args.input is None or not args.progress:
             raise ValueError('保存建库对话需同时给出 --input 与 --progress')
@@ -223,36 +232,62 @@ def main():
         relative = owner.relative_to(folder.resolve())
         if args.reader is not None and not relative.parts:
             raise ValueError('多人库的开场原话应存到读者自己的子目录')
-        import casefile
         opening = owner / casefile.OPENING
         interrupted = state == UNKNOWN and not (folder / GUIDE).exists() and (
             opening.is_file() or (owner / '.opening.lock').is_file()
         )
         if state not in (*EMPTY, READY) and not interrupted:
             raise ValueError(f'{state}，请先核对库的位置：{folder}')
-        casefile.record_opening(opening, casefile.read_rows(args.input), args.progress)
-    if args.action == 'init' and (state in EMPTY or opening is not None):
-        folder.mkdir(exist_ok=True, parents=True)
-        try:
-            with (folder / GUIDE).open('x', encoding='utf-8') as guide:
-                guide.write(INTRO)
-        except FileExistsError:
-            pass
-        state = inspect(folder)
-    if project or args.action == 'remember' or getattr(args, 'remember', False):
-        if state != READY and not (state == UNKNOWN and getattr(args, 'legacy', False)):
+        rows = casefile.read_rows(args.input)
+    initialize = args.action == 'init' and (state in EMPTY or opening is not None)
+    save_location = args.action == 'remember' or getattr(args, 'remember', False)
+    acceptable = (READY, UNKNOWN) if getattr(args, 'legacy', False) else (READY,)
+    if (project or save_location) and not initialize and state not in acceptable:
+        raise ValueError(f'{state}，未登记位置：{folder}')
+    recheck_rules = casefile.check_write_rules(args)
+    target = (folder.resolve(), (owner or folder).resolve())
+    already_bound = current is not None and current[1:] == target and target[1].is_dir()
+    with ExitStack() as locks:
+        project_error = None
+        if project and not already_bound:
+            try:
+                locks.enter_context(casefile.writing(project / project_rule.LOCK))
+            except OSError as error:
+                # The reader's library can still be saved when a project is read-only.
+                project_error = error
+        if opening is None or (project and not already_bound):
+            recheck_rules()
+        if opening is not None:
+            casefile.record_opening(opening, rows, args.progress, recheck_rules)
+        if initialize:
+            folder.mkdir(exist_ok=True, parents=True)
+            try:
+                with (folder / GUIDE).open('x', encoding='utf-8') as guide:
+                    guide.write(INTRO)
+            except FileExistsError:
+                pass
+            state = inspect(folder)
+        if (project or save_location) and state not in acceptable:
             raise ValueError(f'{state}，未登记位置：{folder}')
-    if project:
-        try:
-            rule = project_rule.bind(project, folder, owner, args.reader, args.replace_project)
-            print(f'已读回项目规则  {rule}')
-        except (OSError, ValueError) as error:
-            raise ValueError(f'已核对案例库在 {folder}，项目位置规则未更新：{error}') from error
-    if args.action == 'remember' or getattr(args, 'remember', False):
-        try:
-            remember(folder, args.reader)
-        except (OSError, ValueError) as error:
-            raise ValueError(f'已核对案例库在 {folder}，位置记录未写入：{error}') from error
+        if project:
+            try:
+                if project_error is not None:
+                    raise project_error
+                if already_bound:
+                    current, _ = project_rule.lookup(project, args.reader)
+                    if current is None or current[1:] != target:
+                        raise ValueError('项目规则里的库位置刚刚改变，请读回后重试。')
+                    rule = current[0]
+                else:
+                    rule = project_rule.bind_locked(project, folder, owner, args.reader, args.replace_project)
+                print(f'已读回项目规则  {rule}')
+            except (OSError, ValueError) as error:
+                raise ValueError(f'已核对案例库在 {folder}，项目位置规则未更新：{error}') from error
+        if save_location:
+            try:
+                remember(folder, args.reader)
+            except (OSError, ValueError) as error:
+                raise ValueError(f'已核对案例库在 {folder}，位置记录未写入：{error}') from error
     print(f'{state}  {folder}')
     if opening is not None:
         print(f'已读回建库原话和进度  {opening}')
