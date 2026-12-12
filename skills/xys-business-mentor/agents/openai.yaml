@@ -1,4 +1,4 @@
 interface:
   display_name: "xys 商业导师"
-  short_description: "用多位创业者和投资人的方法评议生意，比较案例，检验你自己的判断。"
-  default_prompt: "用 $xys-business-mentor 和我看看这门生意。选适合的导师，用各自的框架解释同一组事实，回应彼此最有力的理由。如果我提出了具体选择，也说说这些判断怎样影响它。"
+  short_description: "借五位导师的框架检查你的商业判断，提醒你哪条前提可能看错。"
+  default_prompt: "用 $xys-business-mentor 帮我检查对这门生意的判断，看看哪些想法有依据，哪一步最容易踩坑。"
