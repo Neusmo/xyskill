@@ -1,0 +1,4 @@
+interface:
+  display_name: "xys 说人话"
+  short_description: "把容易读岔的那句话讲清楚，保留原来的事实、条件和说话人的口吻。"
+  default_prompt: "用 $xys-speak-human 把刚才那段讲清楚，直接给我改好的文字。"
