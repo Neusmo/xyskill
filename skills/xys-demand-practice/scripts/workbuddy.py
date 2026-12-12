@@ -1,4 +1,4 @@
-"""Archive confirmed public turns from an explicitly identified WorkBuddy session."""
+"""Archive confirmed public turns from a verified WorkBuddy session."""
 
 import argparse
 from datetime import datetime, timezone
@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import re
 import sys
-from uuid import UUID
+from uuid import UUID, uuid4
 
 sys.dont_write_bytecode = True
 from casefile import (
@@ -19,8 +19,10 @@ INDEX = "WorkBuddy采集记录.json"
 VERIFIED = "WorkBuddy实发原话.md"
 BEFORE = "WorkBuddy核对前对话原文.md"
 LINK = "[WorkBuddy 实发原话与待核轮次](原始材料/" + VERIFIED + ")"
+VERIFIED_NOTE = "。已核实的 WorkBuddy 正文和待核进度以该页为准。"
 VERIFIED_INTRO = "# WorkBuddy 实发原话\n\n下方按公开发言时间排列，同刻或缺时间的发言保留相对顺序。\n\n"
 RECEIPT = re.compile(rb"^<!-- case-turn ([0-9a-f]{64}) ([0-9a-f]{64}) -->\n\n", re.M)
+BINDING_PREFIX = "WorkBuddy-binding="
 
 
 def session_id(value):
@@ -56,6 +58,11 @@ def events(source):
                 event = json.loads(line)
             if isinstance(event, dict):
                 yield event
+
+
+def starts_user_turn(event):
+    return (event.get("type") == "message" and event.get("role") == "user"
+            and (event.get("providerData") or {}).get("startsNewUserRequest") is True)
 
 
 def input_text(event):
@@ -151,6 +158,65 @@ def in_project(event, project):
     return isinstance(cwd, str) and Path(cwd).is_absolute() and Path(cwd).resolve() == project
 
 
+def binding_output(event, token):
+    if (event.get("type") != "function_call_result" or event.get("name") != "Bash"
+            or event.get("status") != "completed"):
+        return False
+    output = event.get("output") or {}
+    if output.get("type") != "text" or not isinstance(output.get("text"), str):
+        return False
+    marker = BINDING_PREFIX + token
+    lines = output["text"].splitlines()
+    nonempty = [line for line in lines if line]
+    return nonempty in ([marker], ["Stdout: " + marker, "Stderr: (empty)", "Exit Code: 0", "Signal: (none)"])
+
+
+def match_current_turn(project, query, token, projects=None):
+    """Bind the complete input to this turn's independently generated tool output."""
+    if not query.strip() or not re.fullmatch(r"[0-9a-f]{32}", token or ""):
+        raise ValueError("请提供本轮完整的读者输入和本轮工具新生成的绑定码。")
+    if projects is None:
+        projects = Path.home() / ".workbuddy/projects"
+    folder = project.as_posix().lstrip("/").replace(":", "").replace("/", "-")
+    directory = projects / folder
+    if not folder or directory.is_symlink() or not directory.is_dir():
+        raise ValueError("找不到绑定项目的 WorkBuddy 会话目录，请用宿主给出的 UUID 或原件。")
+
+    matches = []
+    for source in directory.glob("*.jsonl"):
+        if source.is_symlink() or not source.is_file():
+            continue
+        try:
+            ident = session_id(source.stem)
+        except ValueError:
+            continue
+        count = 0
+        current = None
+        bindings = []
+        terminated = set()
+        for event in events(source):
+            data = event.get("providerData") or {}
+            if not starts_user_turn(event):
+                if event.get("type") == "acp-terminal-state":
+                    terminated.update((event.get("requestId"), event.get("rootRequestId")))
+                elif (event.get("sessionId") == ident and in_project(event, project)
+                      and binding_output(event, token)):
+                    bindings.append((data.get("conversationRequestId"), count))
+                continue
+            count += 1
+            current = event
+        if bindings:
+            matches.append((source, count, bindings, current, terminated))
+
+    if len(matches) == 1:
+        source, count, bindings, current, terminated = matches[0]
+        if current and current.get("sessionId") == source.stem and in_project(current, project):
+            request = (current.get("providerData") or {}).get("conversationRequestId")
+            if request and bindings == [(request, count)] and request not in terminated and input_text(current) == query:
+                return source.resolve(), count
+    raise ValueError("未能用本轮绑定码和完整输入确认当前宿主请求，请用宿主 UUID 或原件核对。")
+
+
 def read_turns(source, project, wanted):
     """Identify selected user requests, then accept only their terminal messages."""
     ident = session_id(source.stem)
@@ -161,7 +227,7 @@ def read_turns(source, project, wanted):
     for event in events(source):
         typ = event.get("type")
         data = event.get("providerData") or {}
-        if typ == "message" and event.get("role") == "user" and data.get("startsNewUserRequest") is True:
+        if starts_user_turn(event):
             count += 1
             if count not in wanted:
                 continue
@@ -247,7 +313,7 @@ def collect(case, registration=None, recheck_rules=no_rule_check):
         recheck_rules()
         replace_file(path, (json.dumps(archive, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
         if LINK.encode("utf-8") not in original:
-            note = "\n> " + LINK + "。会话归属和正文可逐轮对照。"
+            note = "\n> " + LINK + VERIFIED_NOTE
             if b"\n## " in original:
                 before = materials / BEFORE
                 if not before.exists():
@@ -283,6 +349,7 @@ def main():
     export = subs.add_parser("export", help="输出可交给建库记录工具的可见消息 JSON")
     track = subs.add_parser("track", help="登记并核对本案已发生的指定轮次")
     sync = subs.add_parser("sync", help="回补本案过去已登记范围内的实发末答")
+    subs.add_parser("binding-token", help="在 WorkBuddy 当前 Bash 工具中生成只用一次的绑定码")
     for cmd in (track, sync):
         cmd.add_argument("case", type=Path)
         add_write_rule_args(cmd)
@@ -290,16 +357,36 @@ def main():
         group = cmd.add_mutually_exclusive_group(required=True)
         group.add_argument("--session", help="当前宿主提供的真实会话 UUID")
         group.add_argument("--source", type=Path, help="准确的 WorkBuddy 会话 JSONL")
+        group.add_argument("--match-input-file", type=Path,
+                           help="没有宿主 ID 时，从 UTF-8 文件或 -（标准输入）读取本轮完整输入")
+        cmd.add_argument("--binding-token", help="本轮用 binding-token 工具命令新生成的绑定码")
         cmd.add_argument("--project", type=Path, required=True, help="此会话实际绑定的项目目录")
         cmd.add_argument("--first", type=int, required=True, help="本会话相关的第一轮读者输入，从 1 计数")
-        cmd.add_argument("--last", type=int, required=True, help="本次已发生且获准收录的最后一轮")
+        cmd.add_argument("--last", type=int, help="获准收录的最后一轮，按完整输入定位时可自动核定")
     args = parser.parse_args()
+    if args.command == "binding-token":
+        print(BINDING_PREFIX + uuid4().hex)
+        return
     if args.command == "sync":
         recheck_rules = check_write_rules(args)
         return collect(args.case.resolve(), recheck_rules=recheck_rules)
-    source = find_source(args)
     project = args.project.expanduser().resolve()
-    if args.first < 1 or args.last < args.first:
+    if args.first < 1 or (args.last is not None and args.last < args.first):
+        raise ValueError("需要明确的本案例轮次范围。")
+    if args.match_input_file is not None:
+        if not args.project.expanduser().is_absolute():
+            raise ValueError("按完整输入定位时，请提供宿主绑定项目的绝对路径。")
+        query = (sys.stdin.buffer.read() if str(args.match_input_file) == "-"
+                 else args.match_input_file.read_bytes()).decode("utf-8")
+        source, matched = match_current_turn(project, query, args.binding_token)
+        if args.last is not None and args.last != matched:
+            raise ValueError("输入所在轮次与指定的最后一轮不符，请核对本案范围。")
+        args.last = matched
+    else:
+        if args.last is None:
+            raise ValueError("按宿主 UUID 或原件取数时，请用 --last 指定最后一轮。")
+        source = find_source(args)
+    if args.last < args.first:
         raise ValueError("需要明确的本案例轮次范围。")
     if args.command == "track":
         recheck_rules = check_write_rules(args)
