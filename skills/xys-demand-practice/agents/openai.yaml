@@ -1,4 +1,4 @@
 interface:
   display_name: "创业案例共读"
-  short_description: "陪你读一门真实生意，聊顾客怎么选、钱怎样走，一例一个文件夹，换对话也能从原话接着聊。"
+  short_description: "从当时的处境讲到真实后续。哪里想多聊，就沿着原材料查证。换个对话还能接着聊原案。"
   default_prompt: "用 $xys-demand-practice 打开我的案例共读。"
