@@ -1,4 +1,4 @@
 interface:
   display_name: "心理倾向审查"
-  short_description: "用芒格的 25 项和作者补充的欲望模仿，检查一个具体判断的证据、替代解释和改判条件。"
+  short_description: "做决定时，按芒格的 25 项清单检查这次判断可能受哪些心理倾向影响。只做决策复核，不提供心理辅导、诊断或治疗。"
   default_prompt: "用 $xys-psych-check 复核这个判断。先查你自己的推理，再查我和相关者的证据，给我一张完整检查卡。"
