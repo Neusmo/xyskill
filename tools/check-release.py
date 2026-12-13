@@ -4,6 +4,8 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
+import sys
 
 
 def files(folder):
@@ -16,6 +18,22 @@ def files(folder):
 def require(condition, message):
     if not condition:
         raise SystemExit(message)
+
+
+def check_statement_units(skills):
+    script = skills / 'xys-demand-practice/scripts/bill.py'
+    def check(args, expected):
+        r = subprocess.run([sys.executable, '-B', script, '总额', *args.split()],
+                           capture_output=True, text=True, timeout=10)
+        if expected:
+            require(r.returncode == 0 and expected in r.stdout, f'Incorrect statement amount for {args}')
+        else:
+            require(r.returncode == 2 and not r.stdout, f'Unconfirmed unit accepted for {args}')
+
+    check('247128.75 222358+22810 --currency 美元', None)
+    check('247128.75 222358+22810 --unit 百万美元', '1960.75百万美元（合19.6075亿美元）')
+    check('37050917.7 21038464+2917554+2925295+1702039 --unit 千美元', '84.675657亿美元')
+    check('0.030001 0.01+0.02 --unit 万元', '还剩0.000001万元')
 
 
 def main():
@@ -49,6 +67,7 @@ def main():
         if args.installed:
             require(files(entry.parent) == files(args.installed / name),
                     'Installed files differ for ' + name)
+    check_statement_units(root / 'skills')
     version_label = f'Worktree based on {version}' if args.worktree else version
     print(version_label, ', '.join(names))
 
