@@ -1,6 +1,6 @@
 {
   "name": "xys",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "共读真实商业案例，检查经营判断和心理倾向，或把一段话讲清楚。",
   "skills": [
     "./skills/xys",
