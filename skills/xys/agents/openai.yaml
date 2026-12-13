@@ -1,4 +1,4 @@
 interface:
   display_name: "xyskill 工具箱"
-  short_description: "共读真实生意、续聊原案、评生意、审查判断、重讲一段话，或更新工具箱。"
+  short_description: "读真实生意、复习旧案、找机会和风险、审查判断、重讲一段话，或更新工具箱。"
   default_prompt: "用 $xys 打开 xyskill。"
