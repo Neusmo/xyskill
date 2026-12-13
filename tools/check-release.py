@@ -21,7 +21,15 @@ def require(condition, message):
 
 
 def check_statement_units(skills):
-    script = skills / 'xys-demand-practice/scripts/bill.py'
+    practice = skills / 'xys-demand-practice'
+    script = practice / 'scripts/bill.py'
+    if 'scripts/bill.py' not in (practice / 'SKILL.md').read_text():
+        require(not script.exists(), 'Remove the unused calculator from the package')
+        require(not any('bill.py' in p.read_text() for p in practice.rglob('*.md')),
+                'Remove stale calculator instructions')
+        return
+    require(script.is_file(), 'Missing calculator required by SKILL.md')
+
     def check(args, expected):
         r = subprocess.run([sys.executable, '-B', script, '总额', *args.split()],
                            capture_output=True, text=True, timeout=10)
