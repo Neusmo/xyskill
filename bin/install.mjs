@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 const name = 'xys-demand-practice'
 const source = fileURLToPath(new URL('../skills/xys-demand-practice/', import.meta.url))
 const upgradeVersions = new Map([
+  ['f6ce0fa758214e2c83d81713747331484c84f02ca5c6804e74b0dde7a86ff83f', '1.6.1'],
   ['574100e1f35cae2409f47daca99b7072a7c4eba3d5d36cacaefca525b79f761d', '1.6.0'],
   ['517d0d20f324e04a8b8c80058ee9358123afb17497c82a9ace2604cfa4095d9b', '1.5.0'],
   ['7ecb946a3e7041f6a70ab526642c677c882b525e0bd126f900e76e904b29e2de', '1.4.0'],
