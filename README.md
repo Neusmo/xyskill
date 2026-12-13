@@ -1,5 +1,7 @@
 # xyskill
 
+[![License: All Rights Reserved](https://img.shields.io/badge/License-All%20Rights%20Reserved-176B50)](LICENSE)
+
 xyskill 是一套给 Codex、Claude Code 等 AI 助手用的中文技能。你可以和 AI 共读一门真实的生意，带上自己的生意判断请它检查，也可以复核一次决定，或把一段难懂的话讲清楚。
 
 **本次更新 · 工具箱 1.4.2**　共读时优先讲原案披露的收支，暂停使用随包计算器。同一个案例，建议在原对话里读完。[更新日志](CHANGELOG.md) · [发行页](https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.4.2)
@@ -54,3 +56,11 @@ $xys 给我讲一个小生意，我想知道顾客为什么愿意付钱。
 ## 更新与帮助
 
 想升级到 GitHub 上的新版，在 Agent 里说 **「更新 xyskill」**。更新器会保留原位置的案例。如果发现你改过技能文件，会停下来并告诉你要核对的路径。[安装与更新](docs/安装与更新.md) · [历版说明](CHANGELOG.md) · [反馈问题](https://github.com/Neusmo/xyskill/issues)
+
+## 许可证
+
+版权所有 © 2026 Neusmo。你可以免费安装、自用和内部修改，也可以用它为客户做收费咨询、交付报告。仅使用工具生成成果，无须额外署名。
+
+**把技能集成到对外提供的产品或服务前，须先取得 Neusmo 的书面许可。** 即使免费、注明来源或只在后台运行，也要先获许可。再分发、出售技能、公开修改版、打包进课程或用于训练、微调模型，同样需要事先书面许可。
+
+欢迎分享仓库链接。[完整中英文条款](LICENSE) · [申请书面许可](https://github.com/Neusmo/xyskill/issues/new)（公开页面，请勿填写敏感信息）

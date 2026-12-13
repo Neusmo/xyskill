@@ -1,0 +1,75 @@
+# xyskill 版权与使用条款
+
+版权所有 © 2026 Neusmo。保留所有权利。
+生效日期为 2026 年 12 月 14 日。
+
+## 1. 适用范围
+
+本条款适用于 xyskill 中 Neusmo 有权许可的原创内容，包括技能文件、提示词、脚本和文档。第三方材料的权利归各自权利人所有，请遵守其适用条款。本条款适用于首次载明本条款的仓库修订及沿用本条款的后续版本，不追溯改变此前已授予的权利。法律允许无需许可的使用不受影响。
+
+## 2. 可以免费做什么
+
+在遵守本条款的前提下，你可以在全球范围内免费阅读、下载、安装本项目，为个人学习或自己的业务在内部使用和修改。此许可非独占，不可转让或再许可。修改版仅限内部自用。
+
+你可以用技能写文章、做分析或为客户提供收费咨询，也可以交付报告等成果。这些成果无须仅因使用了 xyskill 而署名。交付成果的许可不包括交付技能文件、提示词或脚本，也不涵盖成果中另行复制的受保护材料。
+
+## 3. 哪些事要先取得书面许可
+
+无论免费还是收费，以下用途均须事先取得 Neusmo 的书面许可。注明来源不能代替许可。
+
+- 将本项目全部或部分受保护的内容或其改编版本集成到向他人提供的产品、网站、应用、AI 助手、API 或在线服务中。即使技能只在后台运行，用户拿不到文件，也适用这一要求。
+- 转载、再分发、出售或赠送上述内容，公开发布修改版，或将其打包进技能合集、课程、安装包等交给他人。
+- 使用上述内容训练或微调人工智能模型。
+
+例如，你可以用商业导师给客户写一份分析报告。要让客户登录你的网站直接使用集成了商业导师的问答功能，请先取得书面许可。
+
+## 4. 署名与申请
+
+请保留原有署名和版权声明。获准集成或再分发时，除非书面许可另有约定，须在产品的关于页面、功能说明或随附文档等用户容易找到的位置标明所用项目、作者和链接。例如：
+
+本产品使用了 Neusmo 的 xyskill（https://github.com/Neusmo/xyskill）。
+
+不得冒充原作者或暗示未经确认的官方认可。可在 https://github.com/Neusmo/xyskill/issues 提交公开申请，简述所用技能、使用方式、服务对象和是否收费。请勿公开敏感信息。提交申请或未收到回复均不代表已获许可。请以 Neusmo 明确书面同意的范围为准。
+
+## 5. 分享与终止
+
+欢迎分享官方仓库链接。GitHub 服务条款允许的浏览和 Fork 不受影响，Fork 不会额外授予对外发布或集成的权利。违反本条款时，本条款授予的许可自动终止。未明确授予的权利由权利人保留。
+
+---
+
+# xyskill Copyright and Terms of Use
+
+Copyright © 2026 Neusmo. All rights reserved.
+Effective December 14, 2026.
+
+## 1. Scope
+
+These terms cover original xyskill materials Neusmo has the right to license, including skill files, prompts, scripts and documentation. Third-party materials remain subject to their owners' rights and applicable terms. These terms apply from the first repository revision containing them to later versions that retain them. They do not retroactively change prior grants or limit uses allowed by law without permission.
+
+## 2. Free use
+
+Subject to these terms, you may read, download, install, use and modify the materials worldwide, free of charge, for personal study or internal use in your own business. This license is nonexclusive, nontransferable and non-sublicensable. Modifications are for your own internal use only.
+
+You may use the skills to write, analyze information or provide paid consulting services and deliver results such as reports to clients. Using xyskill alone does not require credit in those results. This permission does not cover supplying skill files, prompts or scripts, or separately copying protected materials into the results.
+
+## 3. Prior written permission
+
+The following uses require prior written permission from Neusmo, whether free or paid. Attribution alone is insufficient.
+
+- Integrating any protected part of the project or an adaptation into a product, website, app, AI assistant, API or online service offered to others, even if the skills run only on a server and users never receive the files.
+- Republishing, redistributing, selling or giving away those materials, publishing modified versions or supplying them in collections, courses, installers or similar packages.
+- Using those materials to train or fine-tune AI models.
+
+For example, you may use Business Mentor to write a report for a client. Obtain written permission before giving clients access to a website that integrates Business Mentor to answer their questions.
+
+## 4. Credit and requests
+
+Keep existing author credits and copyright notices. Unless the written permission provides otherwise, authorized integrations and redistributions must credit the project and author and link to the repository in an easily accessible place such as an About page, feature description or accompanying documentation. For example:
+
+This product uses xyskill by Neusmo (https://github.com/Neusmo/xyskill).
+
+Do not impersonate the author or imply endorsement without approval. You may submit a public request at https://github.com/Neusmo/xyskill/issues describing the skills, intended use, audience and fees, if any. Do not post sensitive information. Neither a request nor silence constitutes permission. Only the scope expressly approved in writing by Neusmo is authorized.
+
+## 5. Sharing and termination
+
+You may share the official repository link. Viewing and forking under GitHub's Terms of Service remain unaffected. Forking grants no additional publication or integration rights. Breach automatically terminates the license granted under these terms. All rights not expressly granted are reserved.

@@ -2,6 +2,7 @@
   "name": "xys-demand-practice",
   "version": "1.6.2",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "description": "和 Agent 共读真实商业案例，保存原话、出处和自己的判断",
   "type": "module",
   "bin": {
@@ -11,6 +12,7 @@
     "node": ">=18"
   },
   "files": [
+    "LICENSE",
     "bin/",
     "skills/README.md",
     "skills/xys-demand-practice/",
