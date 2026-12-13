@@ -1,7 +1,7 @@
 {
-  "version": "1.4.0",
-  "notice": "可以提前备好案例、拿以前的收获对照新案，或核算卖多少才保本。商业导师也能单独帮你找一处可能被低估的机会。",
-  "details_url": "https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.4.0",
+  "version": "1.4.1",
+  "notice": "读财报时，陪练会保留表头的金额单位。比如按百万美元列数的表，算出 1,960.75 就是 19.6075 亿美元。",
+  "details_url": "https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.4.1",
   "skills": [
     "xys",
     "xys-demand-practice",

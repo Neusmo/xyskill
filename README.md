@@ -2,7 +2,7 @@
 
 xyskill 是一套给 Codex、Claude Code 等 AI 助手用的中文技能。你可以和 AI 共读一门真实的生意，带上自己的生意判断请它检查，也可以复核一次决定，或把一段难懂的话讲清楚。
 
-**本次更新 · 工具箱 1.4.0**　读完一家店的故事，可以接着问「卖多少单才保本」，也可以拿上次留下的一句话，换家店看看还适不适用。[更新日志](CHANGELOG.md) · [发行页](https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.4.0)
+**本次更新 · 工具箱 1.4.1**　读财报时，陪练会保留表头的金额单位。比如按百万美元列数的表，算出 1,960.75 就是 19.6075 亿美元。[更新日志](CHANGELOG.md) · [发行页](https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.4.1)
 
 ## 快速开始
 
