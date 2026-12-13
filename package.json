@@ -1,6 +1,6 @@
 {
   "name": "xys-demand-practice",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "private": true,
   "description": "和 Agent 共读真实商业案例，保存原话、出处和自己的判断",
   "type": "module",
