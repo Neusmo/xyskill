@@ -144,7 +144,7 @@ def bind_locked(project, folder, owner, reader, replace):
     start, end = markers(reader)
     title = '## 本项目的案例库' if reader is None else '## 本项目的案例库（' + one_line(reader) + '）'
     block = [start, title, '', LIB + one_line(place), OWNER + one_line(relative_owner.as_posix()),
-             '新对话从上面的读者目录打开《建库记录.md》，按其中的案例位置接着读。', end]
+             '新对话打开这位读者的《建库记录.md》。“上次”先核对最近讨论和末轮原话。首案链接只记起点。', end]
     if path.is_symlink() or (path.exists() and not os.access(path, os.W_OK)):
         raise ValueError(f'这份项目规则无法安全写入：{path}')
     data = content(path)

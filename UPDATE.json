@@ -1,7 +1,7 @@
 {
-  "version": "1.3.0",
-  "notice": "输入「新手入门」可查看用法。商业导师新增「销售大师」，可以单独问一笔订单有没有进展。创业案例共读能回补漏存的答复，也能请导师接着原案分析。",
-  "details_url": "https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.3.0",
+  "version": "1.4.0",
+  "notice": "可以提前备好案例、拿以前的收获对照新案，或核算卖多少才保本。商业导师也能单独帮你找一处可能被低估的机会。",
+  "details_url": "https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.4.0",
   "skills": [
     "xys",
     "xys-demand-practice",
