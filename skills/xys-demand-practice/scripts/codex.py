@@ -11,7 +11,7 @@ from uuid import UUID
 
 sys.dont_write_bytecode = True
 from casefile import (TRANSCRIPT, add_messages, add_write_rule_args, check_write_rules,
-                      no_rule_check, replace_file, writing)
+                      no_rule_check, note_recent, replace_file, writing)
 from workbuddy import chronological
 
 
@@ -341,6 +341,9 @@ def collect(case, project=None, selection=None, recheck_rules=no_rule_check):
         store(transcript, original)
         print(public)
         print("\n".join(status))
+    if selection is not None:
+        selected = sessions[selection[0]]["turns"]
+        note_recent(case, (row for key in selection[2] for row in selected[key]["rows"]), recheck_rules)
 
 
 def main():

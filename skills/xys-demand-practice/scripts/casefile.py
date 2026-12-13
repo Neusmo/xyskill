@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 import tempfile
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from functools import partial
 from urllib.parse import quote
 from uuid import uuid4
@@ -128,6 +129,49 @@ def read_opening(path):
     return data
 
 
+def note_recent(case, rows, recheck_rules=no_rule_check):
+    """Index the newest dated reader turn, never a sync, answer or file mtime."""
+    path = case.parent / OPENING
+    lock = case.parent / ".opening.lock"
+    if not path.is_file() or path.is_symlink() or lock.is_symlink():
+        return
+    times = []
+    for row in rows:
+        if row["role"] != "user":
+            continue
+        try:
+            at = datetime.fromisoformat(row.get("time", "").replace("Z", "+00:00"))
+            if at.tzinfo:
+                times.append(at.astimezone(timezone.utc).isoformat(timespec="microseconds"))
+        except (ValueError, OverflowError):
+            continue
+    if not times:
+        return
+    stamp = max(times)
+    prefix = "**最近讨论**　"
+    link = quote((Path(case.name) / TRANSCRIPT).as_posix())
+    title = "".join(" " if c in "\r\n" else "\\" + c if c in r"\[]<>*_" else c for c in case.name)
+    line = f"{prefix}{stamp}　[{title}](<{link}>)（按读者发言时间，末答见案内）\n"
+    with writing(lock):
+        try:
+            original = read_opening(path)
+        except ValueError:
+            print("本案原话已写，建库记录格式不同，未更新最近讨论。请核对末轮。", file=sys.stderr)
+            return
+        first, _, tail = original.partition(b"\n")
+        rest = tail.decode("utf-8")
+        if rest.startswith(prefix):
+            old, sep, rest = rest.partition("\n")
+            previous, _, label = old[len(prefix):].partition("　")
+            if not sep or not label.endswith("（按读者发言时间，末答见案内）") or previous >= stamp:
+                return
+        updated = first + b"\n" + (line + rest).encode("utf-8")
+        recheck_rules()
+        replace_file(path, updated)
+        if read_opening(path) != updated:
+            raise OSError(f"未能核对最近讨论：{path}")
+
+
 def record_opening(path, rows, progress, recheck_rules=no_rule_check):
     if not progress.strip() or len(progress.splitlines()) != 1:
         raise ValueError("请用一行写清实际完成和下一步。")
@@ -219,6 +263,8 @@ def main():
             replace_file(transcript, result)
         if transcript.read_bytes() != result:
             raise OSError(f"写入后未能核对案例原话：{transcript}")
+    if result != original:
+        note_recent(case, rows, recheck_rules)
     print(transcript)
 
 

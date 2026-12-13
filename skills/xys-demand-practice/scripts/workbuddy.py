@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 sys.dont_write_bytecode = True
 from casefile import (
     TRANSCRIPT, add_messages, add_write_rule_args, check_write_rules, digest, identity_for, no_rule_check, replace_file,
-    writing,
+    note_recent, writing,
 )
 
 
@@ -212,9 +212,16 @@ def match_current_turn(project, query, token, projects=None):
         source, count, bindings, current, terminated = matches[0]
         if current and current.get("sessionId") == source.stem and in_project(current, project):
             request = (current.get("providerData") or {}).get("conversationRequestId")
-            if request and bindings == [(request, count)] and request not in terminated and input_text(current) == query:
-                return source.resolve(), count
-    raise ValueError("未能用本轮绑定码和完整输入确认当前宿主请求，请用宿主 UUID 或原件核对。")
+            if request and bindings == [(request, count)] and request not in terminated:
+                actual = input_text(current)
+                if actual == query:
+                    return source.resolve(), count
+                if query in (actual + "\n", actual + "\r\n"):
+                    raise ValueError("输入文件末尾多了一个换行。请按本轮原话重建文件再试，保留原有换行。")
+                raise ValueError("已定位本轮，但输入与原话不一致。核对原字、空格和换行后重试。")
+    raise ValueError("未能用本轮绑定码和完整输入确认当前宿主请求。请在一次新的 Bash 里只运行 "
+                     "python3 scripts/workbuddy.py binding-token，等结果返回后再另一次调用。"
+                     "与 sync 或 export 合并、用变量现场取码都无效。也可用宿主明确给出的 UUID 和获准范围。")
 
 
 def read_turns(source, project, wanted):
@@ -245,7 +252,7 @@ def read_turns(source, project, wanted):
                     and event.get("parentId")):
                 final_ids[request] = event["parentId"]
     if not wanted.issubset(turns):
-        raise ValueError("指定的用户轮次在这个会话里尚未出现。")
+        raise ValueError(f"本会话只有 {count} 轮读者输入，一问一答算一轮。请核对获准范围。当前输入可用绑定码和原话核定，省略 --last。")
     if final_ids:
         for event in events(source):
             request = (event.get("providerData") or {}).get("conversationRequestId")
@@ -275,7 +282,7 @@ def collect(case, registration=None, recheck_rules=no_rule_check):
                 entry["turns"].setdefault(str(number), [])
         if not archive:
             recheck_rules()
-            print("本案尚无 WorkBuddy 待核范围。")
+            print("本案尚未登记 WorkBuddy 轮次，未回补任何原话。请先用 track 登记。")
             return
         all_rows = []
         status = []
@@ -306,7 +313,13 @@ def collect(case, registration=None, recheck_rules=no_rule_check):
                 status.append(f"- {ident} 第 {number} 轮，{detail}。")
         all_rows = chronological(all_rows)
         public_file = materials / VERIFIED
-        public_header = (VERIFIED_INTRO + "\n".join(status + issues) + "\n").encode("utf-8")
+        confirmed = sum(len(rows) == 2 for entry in archive.values() for rows in entry["turns"].values())
+        progress = f"已登记 {len(status)} 轮，已核对 {confirmed} 轮问答"
+        if len(status) > confirmed:
+            progress += f"，仍有 {len(status)-confirmed} 轮待核"
+        if issues:
+            progress += "，部分原件需复查"
+        public_header = (VERIFIED_INTRO + progress + "。\n" + "\n".join(status + issues) + "\n").encode("utf-8")
         public = render_verified(public_header, public_file.read_bytes() if public_file.exists() else b"", all_rows)
         original = transcript.read_bytes()
         # Persist the scope before the reply. A later sync can replay interrupted writes.
@@ -321,6 +334,14 @@ def collect(case, registration=None, recheck_rules=no_rule_check):
                 note += "[首次核对前的原档](原始材料/" + BEFORE + ")保留原样。"
             head, split, body = original.partition(b"\n")
             original = head + split + note.encode("utf-8") + b"\n" + body
+        # Update only the generated line directly after our link, never a quoted message.
+        head, sep, rest = original.partition(b"\n> " + LINK.encode("utf-8"))
+        if sep and b"\n## " not in head:
+            link, _, body = rest.partition(b"\n")
+            prefix = "> **WorkBuddy 核对进度**　".encode("utf-8")
+            if body.startswith(prefix):
+                body = body.partition(b"\n")[2]
+            original = head + sep + link + b"\n" + prefix + (progress + "。\n").encode("utf-8") + body
         if all_rows:
             # Preserve an old manually transcribed version, even when it reused
             # the real ID and the sent message later gained a paragraph.
@@ -341,6 +362,10 @@ def collect(case, registration=None, recheck_rules=no_rule_check):
         print("\n".join(status + issues))
         if issues:
             raise ValueError("部分记录待核。已保留原范围、已确认内容和可读的其他轮次。")
+    if registration:
+        source, _, first, last = registration
+        selected = archive[source.stem]["turns"]
+        note_recent(case, (row for n in range(first, last + 1) for row in selected[str(n)]), recheck_rules)
 
 
 def main():
@@ -357,11 +382,12 @@ def main():
         group = cmd.add_mutually_exclusive_group(required=True)
         group.add_argument("--session", help="当前宿主提供的真实会话 UUID")
         group.add_argument("--source", type=Path, help="准确的 WorkBuddy 会话 JSONL")
+        group.add_argument("--match-input", help="本轮完整原话，按原字和换行核对。默认只登记这一轮")
         group.add_argument("--match-input-file", type=Path,
                            help="没有宿主 ID 时，从 UTF-8 文件或 -（标准输入）读取本轮完整输入")
         cmd.add_argument("--binding-token", help="本轮用 binding-token 工具命令新生成的绑定码")
         cmd.add_argument("--project", type=Path, required=True, help="此会话实际绑定的项目目录")
-        cmd.add_argument("--first", type=int, required=True, help="本会话相关的第一轮读者输入，从 1 计数")
+        cmd.add_argument("--first", type=int, help="从指定轮次开始收录。按完整输入核对时默认为本轮")
         cmd.add_argument("--last", type=int, help="获准收录的最后一轮，按完整输入定位时可自动核定")
     args = parser.parse_args()
     if args.command == "binding-token":
@@ -371,22 +397,24 @@ def main():
         recheck_rules = check_write_rules(args)
         return collect(args.case.resolve(), recheck_rules=recheck_rules)
     project = args.project.expanduser().resolve()
-    if args.first < 1 or (args.last is not None and args.last < args.first):
-        raise ValueError("需要明确的本案例轮次范围。")
-    if args.match_input_file is not None:
+    if args.match_input is not None or args.match_input_file is not None:
         if not args.project.expanduser().is_absolute():
             raise ValueError("按完整输入定位时，请提供宿主绑定项目的绝对路径。")
-        query = (sys.stdin.buffer.read() if str(args.match_input_file) == "-"
-                 else args.match_input_file.read_bytes()).decode("utf-8")
+        query = args.match_input
+        if query is None:
+            query = (sys.stdin.buffer.read() if str(args.match_input_file) == "-"
+                     else args.match_input_file.read_bytes()).decode("utf-8")
         source, matched = match_current_turn(project, query, args.binding_token)
         if args.last is not None and args.last != matched:
-            raise ValueError("输入所在轮次与指定的最后一轮不符，请核对本案范围。")
+            raise ValueError(f"已核到第 {matched} 轮，与 --last 不符。只数读者输入，核对范围后省略 --last 重试。")
         args.last = matched
+        if args.first is None:
+            args.first = matched
     else:
-        if args.last is None:
-            raise ValueError("按宿主 UUID 或原件取数时，请用 --last 指定最后一轮。")
+        if args.first is None or args.last is None:
+            raise ValueError("按宿主 UUID 或原件取数时，请用 --first 和 --last 指定获准收录的范围。当前输入可用绑定码和原话核定，不猜轮次。")
         source = find_source(args)
-    if args.last < args.first:
+    if args.first < 1 or args.last < args.first:
         raise ValueError("需要明确的本案例轮次范围。")
     if args.command == "track":
         recheck_rules = check_write_rules(args)
