@@ -2,9 +2,9 @@
 
 [![License: All Rights Reserved](https://img.shields.io/badge/License-All%20Rights%20Reserved-176B50)](LICENSE)
 
-xyskill 是一套给 Codex、Claude Code 等 AI 助手用的中文技能。你可以和 AI 共读一门真实的生意，带上自己的生意判断请它检查，也可以复核一次决定，或把一段难懂的话讲清楚。
+xyskill 是一套给 Codex、Claude Code 等 AI 助手用的中文技能。你可以和 AI 共读一门真实的生意，推演一个行业未来的变化，带上自己的生意判断请它检查，也可以复核一次决定，或把一段难懂的话讲清楚。
 
-**本次更新 · 工具箱 1.4.2**　共读时优先讲原案披露的收支，暂停使用随包计算器。同一个案例，建议在原对话里读完。[更新日志](CHANGELOG.md) · [发行页](https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.4.2)
+**本次更新 · 工具箱 1.5.0**　新增「范式转换」，可以问「如果手机量体越来越准，未来五年，买衣服会怎么变？」[更新日志](CHANGELOG.md) · [发行页](https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.5.0)
 
 ## 快速开始
 
@@ -47,6 +47,7 @@ $xys 给我讲一个小生意，我想知道顾客为什么愿意付钱。
 | [xys](skills/xys/) | 自然说出你想做什么，由它调用工具箱里的对应技能。 |
 | [创业案例共读](skills/xys-demand-practice/) | 想知道一门真实生意怎样运转、当事人怎么做、后来怎样。也可以先备几例，或回看旧案。技能名仍是 `xys-demand-practice`。 |
 | [商业导师](skills/xys-business-mentor/) | 想检查自己对一门生意、一个创业点子或一个经营决定的判断，也可以单独找被低估的机会，或请「销售大师」看一笔订单。 |
+| [范式转换](skills/xys-paradigm-shift/) | 推演一项变化会让谁换做法、谁开始为新服务付钱，再查现实中走到了哪一步。 |
 | [心理倾向审查](skills/xys-psych-check/) | 想用查理·芒格的 25 项心理倾向清单复核一次判断。 |
 | [xys 说人话](skills/xys-speak-human/) | 想让一段话更容易读懂或听懂，同时保留原意和证据。 |
 | [更新 xyskill](skills/xys-update/) | 想查安装版本、看正式版改了什么，或在原位置升级整套工具箱。 |

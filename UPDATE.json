@@ -1,11 +1,12 @@
 {
-  "version": "1.4.2",
-  "notice": "共读时优先讲原案披露的收支，暂停使用随包计算器。同一个案例，建议在原对话里读完。",
-  "details_url": "https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.4.2",
+  "version": "1.5.0",
+  "notice": "新增「范式转换」。给出一个行业或变化，推演未来几种可能，看看新旧做法各会怎么变，哪些机会可能先出现。",
+  "details_url": "https://github.com/Neusmo/xyskill/releases/tag/xyskill-v1.5.0",
   "skills": [
     "xys",
     "xys-demand-practice",
     "xys-business-mentor",
+    "xys-paradigm-shift",
     "xys-psych-check",
     "xys-speak-human",
     "xys-update"

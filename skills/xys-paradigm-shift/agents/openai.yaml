@@ -1,0 +1,4 @@
+interface:
+  display_name: "范式转换 · 提前想几步"
+  short_description: "保留大胆猜想，查清行业今天为何这样运转，推演多种未来并逐步查证"
+  default_prompt: "用 $xys-paradigm-shift 推演这个领域未来五年的变化，保留大胆猜想，查清现状后再推一轮，比较新旧做法各自的进步，逐步核对谁在做、怎么做、做到了哪一步。"
