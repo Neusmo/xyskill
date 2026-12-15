@@ -1,11 +1,12 @@
 {
   "name": "xys",
-  "version": "1.4.2",
-  "description": "共读真实商业案例，检查经营判断和心理倾向，或把一段话讲清楚。",
+  "version": "1.5.0",
+  "description": "共读真实商业案例，推演行业变化，检查经营判断和心理倾向，或把一段话讲清楚。",
   "skills": [
     "./skills/xys",
     "./skills/xys-demand-practice",
     "./skills/xys-business-mentor",
+    "./skills/xys-paradigm-shift",
     "./skills/xys-psych-check",
     "./skills/xys-speak-human",
     "./skills/xys-update"
