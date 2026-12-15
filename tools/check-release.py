@@ -75,6 +75,13 @@ def main():
         if args.installed:
             require(files(entry.parent) == files(args.installed / name),
                     'Installed files differ for ' + name)
+    if not args.worktree:
+        require((root / 'LICENSE').read_text().strip(), 'Missing license text')
+        shift = root / 'skills' / 'xys-paradigm-shift'
+        require(shift.name in names and (shift / 'scripts/explore.py').is_file(),
+                'Missing paradigm shift skill or helper')
+        require('../xys-paradigm-shift/SKILL.md' in (root / 'skills/xys/SKILL.md').read_text(),
+                'Missing paradigm shift entry in xys')
     check_statement_units(root / 'skills')
     version_label = f'Worktree based on {version}' if args.worktree else version
     print(version_label, ', '.join(names))
